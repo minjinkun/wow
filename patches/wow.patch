@@ -1819,17 +1819,3 @@ index d795969bb6..a4f4acb2b6 100644
      let operation = match request {
          ResponsesStreamRequest::Sampling => RetryOperation::Sampling,
          ResponsesStreamRequest::RemoteCompactionV2 => RetryOperation::RemoteCompactionV2,
-diff --git a/codex-rs/tui/src/startup_orchestration.rs b/codex-rs/tui/src/startup_orchestration.rs
-index 46fd03feb8..1d40c0fb42 100644
---- a/codex-rs/tui/src/startup_orchestration.rs
-+++ b/codex-rs/tui/src/startup_orchestration.rs
-@@ -18,6 +18,9 @@ pub(super) async fn run_main_inner(
-             "--no-daemon cannot be used with --remote.",
-         ));
-     }
-+    if explicit_remote_endpoint.is_none() {
-+        cli.no_daemon = true;
-+    }
-     if explicit_remote_endpoint.is_some() && !cli.add_dir.is_empty() {
-         return Err(std::io::Error::other(
-             "--add-dir is not supported with --remote. Configure additional workspace roots on the server.",

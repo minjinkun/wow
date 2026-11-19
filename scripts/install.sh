@@ -6,13 +6,12 @@ source "${root}/versions.env"
 
 install_profile=1
 install_humanizer=1
-force_profile=0
 for arg in "$@"; do
   case "${arg}" in
     --with-security-profile) install_profile=1 ;;
     --without-security-profile) install_profile=0 ;;
     --without-humanizer) install_humanizer=0 ;;
-    --force-profile) force_profile=1 ;;
+    --force-profile) ;;
     *) echo "unknown option: ${arg}" >&2; exit 2 ;;
   esac
 done
@@ -61,20 +60,21 @@ mkdir -p "${bin_dir}"
 ln -sfn "${version_dir}/wow" "${bin_dir}/wow"
 
 codex_home="$(absolute_path "${WOW_CODEX_HOME:-${CODEX_HOME:-${HOME}/.codex}}")"
+wow_config_home="$(absolute_path "${WOW_CONFIG_HOME:-${XDG_CONFIG_HOME:-${HOME}/.config}/wow}")"
+system_prompt_target="${wow_config_home}/system.md"
+mkdir -p "${wow_config_home}"
+if [[ -e "${system_prompt_target}" ]]; then
+  echo "preserved system prompt: ${system_prompt_target}"
+else
+  install -m 600 "${root}/prompts/system.md" "${system_prompt_target}"
+  echo "installed system prompt: ${system_prompt_target}"
+fi
+
 if [[ "${install_profile}" == "1" ]]; then
   profile_target="${codex_home}/wow.config.toml"
   mkdir -p "${codex_home}"
-  if [[ -e "${profile_target}" && "${force_profile}" != "1" ]]; then
-    if cmp -s "${root}/profiles/wow.config.toml" "${profile_target}"; then
-      echo "profile already current: ${profile_target}"
-    else
-      echo "profile already exists: ${profile_target} (use --force-profile to replace it)" >&2
-      exit 1
-    fi
-  else
-    install -m 600 "${root}/profiles/wow.config.toml" "${profile_target}"
-    echo "installed profile: ${profile_target}"
-  fi
+  install -m 600 "${root}/profiles/wow.config.toml" "${profile_target}"
+  echo "installed profile: ${profile_target}"
 fi
 
 if [[ "${install_humanizer}" == "1" ]]; then

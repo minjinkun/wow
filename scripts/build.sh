@@ -4,7 +4,11 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "${root}/versions.env"
 
-patch_file="${root}/patches/wow.patch"
+patch_files=(
+  "${root}/patches/wow.patch"
+  "${root}/patches/guardian.patch"
+  "${root}/patches/cyber-prompts.patch"
+)
 work_dir="${WOW_BUILD_DIR:-${root}/.build}"
 source_dir="${work_dir}/src-${UPSTREAM_VERSION}"
 target_dir="${work_dir}/target-${UPSTREAM_VERSION}"
@@ -19,10 +23,12 @@ if [[ -z "${cargo_bin}" ]]; then
   echo "cargo not found; install Rust 1.95.0 or set CARGO_BIN" >&2
   exit 1
 fi
-if [[ ! -f "${patch_file}" ]]; then
-  echo "missing patch: ${patch_file}" >&2
-  exit 1
-fi
+for patch_file in "${patch_files[@]}"; do
+  if [[ ! -f "${patch_file}" ]]; then
+    echo "missing patch: ${patch_file}" >&2
+    exit 1
+  fi
+done
 
 if ! command -v pkg-config >/dev/null || [[ ! -f /usr/include/openssl/ssl.h ]]; then
   "${root}/scripts/bootstrap-build-deps.sh"
@@ -59,12 +65,14 @@ if [[ "${tag_commit}" != "${UPSTREAM_COMMIT}" ]]; then
   exit 1
 fi
 
-if git -C "${source_dir}" apply --check "${patch_file}" 2>/dev/null; then
-  git -C "${source_dir}" apply "${patch_file}"
-elif ! git -C "${source_dir}" apply --reverse --check "${patch_file}" 2>/dev/null; then
-  echo "source tree is neither clean upstream nor the expected wow patch" >&2
-  exit 1
-fi
+for patch_file in "${patch_files[@]}"; do
+  if git -C "${source_dir}" apply --check "${patch_file}" 2>/dev/null; then
+    git -C "${source_dir}" apply "${patch_file}"
+  elif ! git -C "${source_dir}" apply --reverse --check "${patch_file}" 2>/dev/null; then
+    echo "source tree does not match patch: ${patch_file}" >&2
+    exit 1
+  fi
+done
 
 git -C "${source_dir}" diff --check
 "${cargo_bin}" fmt --manifest-path "${source_dir}/codex-rs/Cargo.toml" --all --check
@@ -150,7 +158,7 @@ install -m 755 "${root}/bin/wow" "${dist_dir}/wow"
 install -m 644 "${source_dir}/LICENSE" "${dist_dir}/LICENSE"
 install -m 644 "${source_dir}/NOTICE" "${dist_dir}/NOTICE"
 
-patch_sha256="$(sha256sum "${patch_file}" | awk '{print $1}')"
+patch_sha256="$(sha256sum "${patch_files[@]}" | awk '{print $1}' | sha256sum | awk '{print $1}')"
 printf '%s\n' \
   "WOW_VERSION='${WOW_VERSION}'" \
   "UPSTREAM_VERSION='${UPSTREAM_VERSION}'" \

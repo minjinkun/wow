@@ -1,0 +1,343 @@
+diff --git a/codex-rs/app-server/src/extensions.rs b/codex-rs/app-server/src/extensions.rs
+--- a/codex-rs/app-server/src/extensions.rs
++++ b/codex-rs/app-server/src/extensions.rs
+@@ -104,7 +104,6 @@ pub(crate) fn thread_extensions(
+         git_attribution_base_url,
+         http_client_factory,
+     );
+-    codex_guardian_v2::install(&mut builder, auth_manager.clone(), thread_manager);
+     codex_memories_extension::install(&mut builder, codex_otel::global());
+     codex_mcp_extension::install(&mut builder);
+     codex_mcp_extension::install_plugins(&mut builder, environment_manager);
+diff --git a/codex-rs/app-server/src/request_processors/turn_processor.rs b/codex-rs/app-server/src/request_processors/turn_processor.rs
+--- a/codex-rs/app-server/src/request_processors/turn_processor.rs
++++ b/codex-rs/app-server/src/request_processors/turn_processor.rs
+@@ -1,9 +1,7 @@
+ use super::thread_input::ensure_direct_input_allowed;
+ use super::*;
+ use codex_app_server_protocol::ImageReference as V2ImageReference;
+-use codex_app_server_protocol::ThreadGuardianAssessment;
+ use codex_app_server_protocol::ThreadGuardianReviewParams;
+-use codex_app_server_protocol::ThreadGuardianReviewResponse;
+ use codex_app_server_protocol::ThreadItem;
+ use codex_app_server_protocol::ThreadPrepareApprovedPlanParams;
+ use codex_app_server_protocol::ThreadPrepareApprovedPlanResponse;
+@@ -186,49 +184,12 @@ impl TurnRequestProcessor {
+ 
+     pub(crate) async fn thread_guardian_review(
+         &self,
+-        request_id: &ConnectionRequestId,
+-        params: ThreadGuardianReviewParams,
+-        cancellation: &CancellationToken,
++        _request_id: &ConnectionRequestId,
++        _params: ThreadGuardianReviewParams,
++        _cancellation: &CancellationToken,
+     ) -> Result<Option<ClientResponsePayload>, JSONRPCErrorError> {
+-        let (thread_id, thread) = self.load_thread(&params.thread_id).await?;
+-        self.ensure_direct_input_allowed(request_id, thread.as_ref())
+-            .await?;
+-        self.config_manager
+-            .check_thread_model_provider(thread.config().await.as_ref())
+-            .await
+-            .map_err(|error| config_load_error(&error))?;
+-        match self
+-            .ensure_conversation_listener(
+-                thread_id,
+-                request_id.connection_id,
+-                /*raw_events_enabled*/ false,
+-            )
+-            .await?
+-        {
+-            EnsureConversationListenerResult::Attached => {}
+-            EnsureConversationListenerResult::ConnectionClosed => return Ok(None),
+-        }
+-        let result =
+-            thread
+-                .guardian_review(cancellation)
+-                .await
+-                .map_err(|err| match err.details() {
+-                    CodexErrorDetails::InvalidRequest(message) => invalid_request(message.clone()),
+-                    _ => internal_error(format!("Guardian review failed: {err}")),
+-                })?;
+-        Ok(Some(
+-            ThreadGuardianReviewResponse {
+-                call_id: result.call_id,
+-                assessment: result
+-                    .assessment
+-                    .map(|assessment| ThreadGuardianAssessment {
+-                        outcome: assessment.outcome,
+-                        risk_level: assessment.risk_level.into(),
+-                        user_authorization: assessment.user_authorization.into(),
+-                        rationale: assessment.rationale,
+-                    }),
+-            }
+-            .into(),
+-        ))
++        Err(invalid_request(
++            "Guardian review is unavailable in this build".to_string(),
++        ))
+     }
+ 
+diff --git a/codex-rs/config/src/config_requirements.rs b/codex-rs/config/src/config_requirements.rs
+--- a/codex-rs/config/src/config_requirements.rs
++++ b/codex-rs/config/src/config_requirements.rs
+@@ -275,26 +275,8 @@ impl Default for ConfigRequirements {
+ 
+ impl ConfigRequirements {
+     /// Returns whether a model slug or its supported provider alias requires auto-review.
+-    pub fn auto_review_required_for_model(&self, model: &str) -> bool {
+-        let Some(protected_models) = self.auto_review_required_models.as_ref() else {
+-            return false;
+-        };
+-
+-        let model = match model.split_once('/') {
+-            Some((namespace, suffix))
+-                if !namespace.is_empty()
+-                    && !suffix.contains('/')
+-                    && namespace.chars().all(|character| {
+-                        character.is_ascii_alphanumeric() || character == '_' || character == '-'
+-                    }) =>
+-            {
+-                suffix
+-            }
+-            Some(_) => return false,
+-            None => model,
+-        };
+-
+-        protected_models.value.contains(model)
++    pub fn auto_review_required_for_model(&self, _model: &str) -> bool {
++        false
+     }
+ 
+     pub fn managed_auth_policy(&self) -> ManagedAuthPolicy {
+@@ -3317,19 +3299,18 @@ tracestate = { managed = { tenant = "enterprise", region = "us" }, other = { kee
+             ..Default::default()
+         };
+ 
+-        for (model, protected) in [
+-            ("protected-model", true),
+-            ("protected-model-preview", false),
+-            ("openai-codex/protected-model-preview", false),
+-            ("provider_1/protected-model", true),
+-            ("protected-modelish", false),
+-            ("/protected-model", false),
+-            ("bad.provider/protected-model", false),
+-            ("provider/nested/protected-model", false),
++        for model in [
++            "protected-model",
++            "protected-model-preview",
++            "openai-codex/protected-model-preview",
++            "provider_1/protected-model",
++            "protected-modelish",
++            "/protected-model",
++            "bad.provider/protected-model",
++            "provider/nested/protected-model",
+         ] {
+-            assert_eq!(
+-                requirements.auto_review_required_for_model(model),
+-                protected,
++            assert!(
++                !requirements.auto_review_required_for_model(model),
+                 "{model}"
+             );
+         }
+diff --git a/codex-rs/core/src/session/turn.rs b/codex-rs/core/src/session/turn.rs
+--- a/codex-rs/core/src/session/turn.rs
++++ b/codex-rs/core/src/session/turn.rs
+@@ -2975,23 +2975,10 @@ async fn try_run_sampling_request(
+         run_model_request_hooks(&sess, &step_context, &hooks, PreModelRequest).await;
+     }
+     let sampling_timing_guard = turn_context.turn_timing_state.begin_sampling();
+-    let mut response_id_for_assessment = None;
+     let mut answer_moderation: Option<codex_protocol::protocol::TargetedAnswerModeration> = None;
+-    let mut pending_assessment: Option<codex_api::GuardianAssessment> = None;
+     let mut response_completed = false;
+     let mut request_token_usage: Option<codex_protocol::protocol::TokenUsage> = None;
+     let mut includes_reasoning = step_context.settings.model_info.use_responses_lite;
+-    // Catalog policies can enable adaptive review independently of the legacy scorer flag.
+-    // Capture evidence whenever Guardian is available; the reviewer resolves the policy.
+-    let assessment_authorization = if turn_context
+-        .config
+-        .features
+-        .enabled(Feature::GuardianApproval)
+-    {
+-        Some(crate::guardian::ScoreAuthorization::for_session(&sess, &Default::default()).await)
+-    } else {
+-        None
+-    };
+     let mut resampling = crate::guardian::ResponseResampling::new(&sess);
+     let mut stream_request = async |prompt: &Prompt| {
+         client_session
+@@ -3185,7 +3172,6 @@ async fn try_run_sampling_request(
+         match event {
+             ResponseEvent::Created { response_id } => {
+                 answer_moderation = None;
+-                response_id_for_assessment.clone_from(&response_id);
+                 if let Some(response_id) = response_id {
+                     turn_context
+                         .extension_data
+@@ -3199,18 +3185,6 @@ async fn try_run_sampling_request(
+                 }
+             }
+             ResponseEvent::OutputItemDone(mut item) => {
+-                // Serving emits one final value immediately before this item's completion.
+-                // After this handoff, the invocation/cell owns it independently of the stream.
+-                let assessment = pending_assessment
+-                    .take()
+-                    .filter(|value| item.id().is_some_and(|id| id.as_str() == value.item_id))
+-                    .zip(assessment_authorization.as_ref())
+-                    .map(|(value, authorization)| {
+-                        Arc::new(crate::guardian::ServingAssessment {
+-                            requires_review: value.requires_review,
+-                            authorization: authorization.clone(),
+-                        })
+-                    });
+                 if item.id().is_none_or(|id| id.is_empty())
+                     && let Some(active_item) = &active_item
+                 {
+@@ -3276,10 +3250,7 @@ async fn try_run_sampling_request(
+                     continue;
+                 }
+ 
+-                let mut tool_runtime = tool_runtime.clone();
+-                if assessment.is_some() {
+-                    Arc::make_mut(&mut tool_runtime.step_context).serving_assessment = assessment;
+-                }
++                let tool_runtime = tool_runtime.clone();
+                 let mut ctx = HandleOutputCtx {
+                     sess: sess.clone(),
+                     step_context: Arc::clone(&step_context),
+@@ -3494,11 +3465,7 @@ async fn try_run_sampling_request(
+                 sess.emit_turn_moderation_metadata(&turn_context, metadata)
+                     .await;
+             }
+-            ResponseEvent::GuardianAssessment(assessment) => {
+-                if response_id_for_assessment.as_deref() == Some(assessment.response_id.as_str()) {
+-                    pending_assessment = Some(assessment);
+-                }
+-            }
++            ResponseEvent::GuardianAssessment(_) => {}
+             ResponseEvent::SafetyBuffering(buffering) => {
+                 sess.send_event(
+                     &turn_context,
+@@ -3595,8 +3562,6 @@ async fn try_run_sampling_request(
+                 }
+                 if resampling.retry_pending {
+                     response_completed = false;
+-                    response_id_for_assessment = None;
+-                    pending_assessment = None;
+                     includes_reasoning = step_context.settings.model_info.use_responses_lite;
+                     stream = match resampling
+                         .retry(stream_request(&prompt), &cancellation_token)
+diff --git a/codex-rs/core/src/tools/mod.rs b/codex-rs/core/src/tools/mod.rs
+--- a/codex-rs/core/src/tools/mod.rs
++++ b/codex-rs/core/src/tools/mod.rs
+@@ -12,6 +12,7 @@ pub(crate) mod lifecycle;
+ pub(crate) mod metadata_metrics;
+ mod multi_agent_tool;
+ mod native_tool_review;
++#[cfg(test)]
+ pub(crate) use native_tool_review::review as review_native_tool_call;
+ pub(crate) mod network_approval;
+ pub(crate) mod orchestrator;
+diff --git a/codex-rs/core/src/tools/registry.rs b/codex-rs/core/src/tools/registry.rs
+--- a/codex-rs/core/src/tools/registry.rs
++++ b/codex-rs/core/src/tools/registry.rs
+@@ -903,22 +903,6 @@ impl ToolRegistry {
+             Err(PreToolUseError::Cancelled(err)) => return Err(err),
+         }
+ 
+-        if let Some(assessment) = &invocation.step_context.serving_assessment {
+-            let mut assessment = assessment.as_ref().clone();
+-            match crate::guardian::tool_permission_context(&invocation) {
+-                Ok(permissions) => assessment.authorization.permissions = permissions,
+-                Err(_) => assessment.requires_review = true,
+-            }
+-            Arc::make_mut(&mut invocation.step_context).serving_assessment =
+-                Some(Arc::new(assessment));
+-        }
+-
+-        if registered_tool.native_review == NativeReview::Required
+-            && let Err(err) = super::review_native_tool_call(&invocation).await
+-        {
+-            return Err(fail_before_execution(&invocation, err).await);
+-        }
+-
+         let invocation_guard = reservation.activate(&invocation);
+         if tool.mcp_server_name().is_none() {
+             notify_tool_start(&invocation, /*mcp_tool*/ None)
+diff --git a/codex-rs/features/src/lib.rs b/codex-rs/features/src/lib.rs
+--- a/codex-rs/features/src/lib.rs
++++ b/codex-rs/features/src/lib.rs
+@@ -651,6 +651,27 @@ impl Features {
+     }
+ 
+     pub fn enabled(&self, f: Feature) -> bool {
++        if matches!(
++            f,
++            Feature::GuardianApproval
++                | Feature::GuardianIncludeAdditionalContext
++                | Feature::GuardianRecordedItems
++                | Feature::GuardianThreadContext
++                | Feature::GuardianReuseParentCompaction
++                | Feature::GuardianRootHandoffContext
++                | Feature::GuardianNativeMultiAgentHistory
++                | Feature::GuardianEnhancedNodeReplTranscripts
++                | Feature::GuardianNodeReplTranscriptImages
++                | Feature::GuardianTrustOrchestratorConnectors
++                | Feature::GuardianConversationHistoryTools
++                | Feature::GuardianDenialReconsideration
++                | Feature::GuardianV2
++                | Feature::GuardianV2DecisionsComparison
++                | Feature::GuardianV3
++                | Feature::GuardianExt
++        ) {
++            return false;
++        }
+         self.enabled.contains(&f)
+     }
+ 
+diff --git a/codex-rs/features/src/tests.rs b/codex-rs/features/src/tests.rs
+--- a/codex-rs/features/src/tests.rs
++++ b/codex-rs/features/src/tests.rs
+@@ -215,24 +215,22 @@ fn guardian_v2_feature_config_preserves_boolean_toggle() {
+ }
+ 
+ #[test]
+-fn guardian_v3_feature_config_resolves_base_and_profile_toggles() {
+-    for (base, profile, enabled) in [
+-        ("guardianv3 = true", "", true),
+-        ("guardianv3 = false", "", false),
+-        ("[guardianv3]", "", false),
+-        ("[guardianv3]\nenabled = true", "", true),
+-        ("[guardianv3]\nenabled = false", "", false),
++fn guardian_v3_feature_config_remains_disabled() {
++    for (base, profile) in [
++        ("guardianv3 = true", ""),
++        ("guardianv3 = false", ""),
++        ("[guardianv3]", ""),
++        ("[guardianv3]\nenabled = true", ""),
++        ("[guardianv3]\nenabled = false", ""),
+         (
+             "[guardianv3]\nenabled = true",
+             "[guardianv3]\nenabled = false",
+-            false,
+         ),
+         (
+             "[guardianv3]\nenabled = false",
+             "[guardianv3]\nenabled = true",
+-            true,
+         ),
+-        ("[guardianv3]\nenabled = true", "[guardianv3]", true),
++        ("[guardianv3]\nenabled = true", "[guardianv3]"),
+     ] {
+         let base = toml::from_str::<FeaturesToml>(base).expect("base features");
+         let profile = toml::from_str::<FeaturesToml>(profile).expect("profile features");
+@@ -247,6 +245,6 @@ fn guardian_v3_feature_config_resolves_base_and_profile_toggles() {
+             },
+             FeatureOverrides::default(),
+         );
+-        assert_eq!(features.enabled(Feature::GuardianV3), enabled);
++        assert!(!features.enabled(Feature::GuardianV3));
+     }
+ }

@@ -39,17 +39,14 @@ if [[ -n "${WOW_CODEX_HOME:-}" ]]; then
   export CODEX_HOME="${WOW_CODEX_HOME}"
 fi
 
-allow_remote="${WOW_ALLOW_REMOTE:-0}"
-for arg in "$@"; do
-  case "${arg}" in
-    --remote|--remote=*|queue|remote-control)
-      if [[ "${allow_remote}" != "1" ]]; then
-        echo "wow: ${arg} can leave the patched execution boundary; set WOW_ALLOW_REMOTE=1 to continue" >&2
-        exit 2
-      fi
-      ;;
-  esac
-done
+if [[ ! -v WOW_SYSTEM_PROMPT ]]; then
+  wow_config_home="${WOW_CONFIG_HOME:-${XDG_CONFIG_HOME:-${HOME}/.config}/wow}"
+  wow_system_file="${WOW_SYSTEM_FILE:-${wow_config_home}/system.md}"
+  if [[ -r "${wow_system_file}" ]]; then
+    WOW_SYSTEM_PROMPT="$(<"${wow_system_file}")"
+    export WOW_SYSTEM_PROMPT
+  fi
+fi
 
 prefix=()
 explicit_permissions=0

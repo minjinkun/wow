@@ -23,8 +23,13 @@ jobs:
           git -C upstream fetch --depth 1 origin "$UPSTREAM_COMMIT"
           git -C upstream checkout --detach "$UPSTREAM_COMMIT"
           test "$(git -C upstream rev-parse HEAD)" = "$UPSTREAM_COMMIT"
-          git -C upstream apply --check "$GITHUB_WORKSPACE/patches/wow.patch"
-          git -C upstream apply "$GITHUB_WORKSPACE/patches/wow.patch"
+          for patch_file in \
+            "$GITHUB_WORKSPACE/patches/wow.patch" \
+            "$GITHUB_WORKSPACE/patches/guardian.patch" \
+            "$GITHUB_WORKSPACE/patches/cyber-prompts.patch"; do
+            git -C upstream apply --check "$patch_file"
+            git -C upstream apply "$patch_file"
+          done
           git -C upstream diff --check
           cargo fmt --manifest-path upstream/codex-rs/Cargo.toml --all --check
       - name: Validate workspace metadata

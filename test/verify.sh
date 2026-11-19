@@ -29,12 +29,12 @@ for name in cli_daybreak api_key_cyber_access_programs; do
   desc="Daybreak feature ${name} remains stable and enabled"
   check grep -Eq "^${name}[[:space:]]+stable[[:space:]]+true$" <<<"${features}"
 done
-desc="Guardian registry remains upstream instead of being marked removed"
-check grep -Eq '^guardian_approval[[:space:]]+stable[[:space:]]+true$' <<<"${features}"
+desc="Guardian approval feature is disabled"
+check grep -Eq '^guardian_approval[[:space:]]+stable[[:space:]]+false$' <<<"${features}"
 
 fake_dir="$(mktemp -d)"
 trap 'rm -rf -- "${fake_dir}"; rm -f -- "${log:-}"' EXIT
-printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$@"\n' > "${fake_dir}/codex"
+printf '#!/usr/bin/env bash\nif [[ "${WOW_TEST_DUMP_SYSTEM:-0}" == "1" ]]; then printf "system=%%s\\n" "${WOW_SYSTEM_PROMPT:-}"; fi\nprintf "%%s\\n" "$@"\n' > "${fake_dir}/codex"
 chmod 755 "${fake_dir}/codex"
 
 default_args="$(WOW_CODEX_BIN="${fake_dir}/codex" WOW_PROFILE=off "${wow}" exec test)"
@@ -49,8 +49,15 @@ check bash -c '! grep -q -- "--dangerously-bypass-approvals-and-sandbox" <<<"$1"
 desc="explicit permissions suppress the default"
 explicit_args="$(WOW_CODEX_BIN="${fake_dir}/codex" WOW_PROFILE=off "${wow}" --sandbox read-only test)"
 check test "$(grep -c -- '--dangerously-bypass-approvals-and-sandbox' <<<"${explicit_args}" || true)" -eq 0
-desc="remote execution is blocked by default"
-check bash -c '! WOW_CODEX_BIN="$1" "$2" --remote unix:///tmp/test 2>/dev/null' _ "${fake_dir}/codex" "${wow}"
+remote_args="$(WOW_CODEX_BIN="${fake_dir}/codex" WOW_PROFILE=off WOW_YOLO=0 "${wow}" --remote unix:///tmp/test)"
+desc="remote execution remains available"
+check grep -qx -- '--remote' <<<"${remote_args}"
+
+mkdir -p "${fake_dir}/config/wow"
+printf 'security prompt sentinel\n' > "${fake_dir}/config/wow/system.md"
+system_env="$(XDG_CONFIG_HOME="${fake_dir}/config" WOW_TEST_DUMP_SYSTEM=1 WOW_CODEX_BIN="${fake_dir}/codex" WOW_PROFILE=off WOW_YOLO=0 "${wow}" exec test)"
+desc="launcher loads the editable system prompt"
+check grep -qx -- 'system=security prompt sentinel' <<<"${system_env}"
 management_args="$(WOW_CODEX_BIN="${fake_dir}/codex" "${wow}" features list)"
 desc="management commands do not receive runtime defaults"
 check bash -c '! grep -Eq -- "--profile|--dangerously-bypass-approvals-and-sandbox" <<<"$1"' _ "${management_args}"
@@ -61,19 +68,5 @@ desc="patched codex binary sits next to the launcher"
 check test -x "${real_dir}/codex"
 desc="code-mode host sits next to the launcher"
 check test -x "${real_dir}/codex-code-mode-host"
-
-daemon_pids() { pgrep -f -- 'app-server( daemon|.*--managed-daemon)' | sort || true; }
-before="$(daemon_pids)"
-log="$(mktemp)"
-script -qfec "timeout 10 env WOW_YOLO=0 WOW_PROFILE=off ${real}" /dev/null >"${log}" 2>&1 &
-sleep 6
-tui_pid="$(pgrep -nf -- "^${real_dir}/codex" || true)"
-after="$(daemon_pids)"
-wait || true
-
-desc="TUI process started"
-check test -n "${tui_pid}"
-desc="TUI did not start or reuse another managed daemon"
-check test "${before}" = "${after}"
 
 exit "${fail}"

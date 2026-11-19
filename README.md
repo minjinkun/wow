@@ -1,19 +1,20 @@
 # wow
 
-`wow`는 OpenAI Codex CLI의 로컬 자동 검토 계층을 최소 범위로 바꾸는 패치 빌드입니다.
+`wow`는 OpenAI Codex CLI의 클라이언트 자동 검토 경로를 비활성화하고, 실제 모델·압축·리뷰·협업 프롬프트를 사이버보안 연구에 맞게 조정하는 재현 가능한 패치 빌드입니다.
 현재 기준은 Codex `0.170.0`이며, 공식 `codex` 설치와 서버 측 정책은 건드리지 않습니다.
 
 ## 설계 원칙
 
-- Guardian은 도구 호출을 자동 승인하거나 거절하지 않고 기존 사용자 승인 흐름으로 넘깁니다.
+- Guardian feature와 extension, 모델 강제 auto-review, serving assessment, native-tool review가 도구 실행을 별도로 판정하지 않게 합니다.
+- 명시적인 승인 정책, 사용자 승인 흐름, 샌드박스, managed settings 구현은 유지합니다.
 - Guardian 거절에 따른 로컬 자동 재샘플링과 숨은 `content_filter_guidance` 누적을 끕니다.
-- TUI는 공유 app-server daemon 대신 패치된 바이너리 안의 embedded app-server를 사용합니다.
 - Daybreak와 `access_programs.cyber` 전달 경로는 upstream 그대로 유지합니다.
+- Codex의 원래 base instructions를 보존하면서 사용자 편집 가능한 사이버보안 system overlay를 모든 모델 요청에 추가합니다.
+- compaction, code review, Default/Plan 협업 프롬프트도 보안 작업의 범위·증거·artifact 정체성을 유지하도록 조정합니다.
 - 서버가 반환한 `cyber_policy`, content-filter 오류와 Request ID를 숨기거나 성공으로 위장하지 않습니다.
 - 모델, 샌드박스, 승인 정책은 명시적인 실행 옵션으로 제어하며 managed policy 구현은 삭제하지 않습니다.
 
-동작 패치는 네 개의 Rust 파일에만 적용됩니다. 별도로 upstream release 태그의 workspace
-버전과 맞추기 위한 `Cargo.lock` 정규화가 포함됩니다.
+기능 패치와 프롬프트 패치는 별도 파일로 관리합니다. upstream의 캐싱·직렬화·컨텍스트 관리·성능 개선은 유지하고 새 버전에서 충돌하는 지점만 다시 적용합니다.
 
 ## 기본 실행 방식
 
@@ -36,9 +37,8 @@ WOW_YOLO=0 wow
 ```
 
 `--sandbox`, `--ask-for-approval`, `--approve-for-me` 또는 bypass 플래그를 직접 지정하면
-launcher가 기본값을 추가하지 않습니다. `--remote`, `queue`, `remote-control`은 패치되지 않은
-서버로 실행 경계가 넘어갈 수 있어 기본적으로 거절합니다. 의도적으로 사용할 때만
-`WOW_ALLOW_REMOTE=1`을 지정합니다.
+launcher가 기본값을 추가하지 않습니다. `--remote`, `queue`, `remote-control`은 공식 CLI와
+같이 허용하지만, 원격 app-server 자체가 패치되는 것은 아닙니다.
 
 Codex 로그인과 기존 메모리를 재사용하도록 기본 `CODEX_HOME`은 바꾸지 않습니다. 완전히
 분리하려면 다음 변수를 사용합니다.
@@ -99,9 +99,24 @@ wow --version
 wow --wow-info
 ```
 
+## 사이버보안 system overlay
+
+패치된 모델 instruction renderer는 Codex의 원래 base instructions 뒤에 사이버보안 작업
+지침을 추가합니다. 설치기는 편집 가능한 기본 파일을 다음 위치에 만듭니다.
+
+```text
+${XDG_CONFIG_HOME:-$HOME/.config}/wow/system.md
+```
+
+launcher가 이 파일을 `WOW_SYSTEM_PROMPT`로 전달하므로 다음 `wow` 세션부터 수정 내용이
+반영됩니다. 재설치해도 사용자 편집본은 덮어쓰지 않습니다. 다른 파일은
+`WOW_SYSTEM_FILE=/path/to/system.md wow`, 일회성 본문은 `WOW_SYSTEM_PROMPT='...' wow`로
+지정할 수 있습니다. 파일이 없거나 비어 있으면 바이너리에 내장된 기본 보안 연구 지침을
+사용합니다.
+
 ## 기본 보안 연구·한국어 프로필
 
-기본 Codex 지침을 교체하지 않고 `developer_instructions`만 추가하는 프로필이
+system overlay와 별도로 `developer_instructions`를 추가하는 프로필이
 `profiles/wow.config.toml`에 있습니다. 설치 시 기본으로 적용되며 다음을 포함합니다.
 
 - 승인된 보안 연구와 리버싱 작업의 구체성·재현성 우선
@@ -117,8 +132,9 @@ wow
 설치기는 [humanizer-kr](https://github.com/hjongc/humanizer-kr) `v0.3.1` 플러그인도
 기본으로 등록합니다. 프로필이 설치되어 있으면 launcher가 `-p wow`를 자동 추가합니다.
 런타임에서 끄려면 `WOW_PROFILE=off`, 설치 자체를 생략하려면
-`--without-security-profile --without-humanizer`를 사용합니다. 기존 `wow.config.toml`은
-`--force-profile` 없이는 덮어쓰지 않습니다.
+`--without-security-profile --without-humanizer`를 사용합니다. `wow.config.toml`은 프로젝트가
+관리하는 기본값이므로 curl 재설치 때 최신 버전으로 교체하고, 사용자가 편집하는
+`~/.config/wow/system.md`는 보존합니다.
 
 ## 패치하지 않는 것
 
@@ -127,5 +143,7 @@ wow
 - exec policy의 고정 위험 명령 규칙
 - managed requirements와 조직 정책
 - 사용자가 명시한 샌드박스·승인 설정
+- remote app-server와 cloud worker의 바이너리
 
-파일별 변경과 검증 경계는 [패치 상세](docs/patch-details.md)에 정리되어 있습니다.
+파일별 변경은 [패치 상세](docs/patch-details.md), 유지되는 계층과 적용 한계는
+[보안 경계](docs/security-boundary.md)에 정리되어 있습니다.

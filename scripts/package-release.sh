@@ -21,9 +21,10 @@ fi
 
 staging="$(mktemp -d "${root}/.build/release.XXXXXX")"
 trap 'rm -rf -- "${staging}"' EXIT
-mkdir -p "${staging}/dist" "${staging}/profiles" "${staging}/scripts" "${release_dir}"
+mkdir -p "${staging}/dist" "${staging}/profiles" "${staging}/prompts" "${staging}/scripts" "${release_dir}"
 install -m 644 "${root}/versions.env" "${staging}/versions.env"
 install -m 644 "${root}/profiles/wow.config.toml" "${staging}/profiles/wow.config.toml"
+install -m 644 "${root}/prompts/system.md" "${staging}/prompts/system.md"
 install -m 755 "${root}/scripts/install.sh" "${staging}/scripts/install.sh"
 cp -a "${dist_dir}" "${staging}/dist/"
 
