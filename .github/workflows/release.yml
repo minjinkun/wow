@@ -70,6 +70,19 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          case "$(uname -m)" in
+            x86_64 | amd64) ubuntu_mirror="https://azure.archive.ubuntu.com/ubuntu/" ;;
+            aarch64 | arm64) ubuntu_mirror="https://ports.ubuntu.com/ubuntu-ports/" ;;
+            *) echo "unsupported Linux architecture: $(uname -m)" >&2; exit 1 ;;
+          esac
+          if [[ -f /etc/apt/apt-mirrors.txt ]]; then
+            printf '%s\n' "${ubuntu_mirror}" | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
+          fi
+          if [[ -f /etc/apt/sources.list.d/ubuntu.sources ]]; then
+            sudo sed -i -E \
+              "s#https?://[^ ]*ubuntu.com/ubuntu(-ports)?/?#${ubuntu_mirror}#g" \
+              /etc/apt/sources.list.d/ubuntu.sources
+          fi
           sudo apt-get -o Acquire::Retries=5 update -y
           sudo DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=5 \
             install -y --no-install-recommends \
