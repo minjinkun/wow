@@ -58,7 +58,8 @@ Daybreak 권한을 만들거나 서버 권한 검사를 우회하지 않습니�
 ## 빠른 설치
 
 Linux x86_64에서는 GitHub Release의 사전 빌드 바이너리를 내려받아 체크섬을 검증하고
-설치합니다. Rust나 시스템 개발 패키지는 필요하지 않습니다.
+설치합니다. 터미널에서는 다운로드 진행률과 설치 단계를 표시하며, 파이프·CI에서는 간결한
+로그로 자동 전환합니다. Rust나 시스템 개발 패키지는 필요하지 않습니다.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/V4nity-dydx/wow/main/install.sh | bash
