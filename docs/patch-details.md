@@ -7,7 +7,7 @@
 | upstream | `openai/codex` |
 | 태그 | `rust-v0.170.0` |
 | commit | `29eb79e9866b3262a777fdf8195c1b9e63684c91` |
-| patchset | `wow.2` |
+| patchset | `wow.3` |
 | 기능 패치 | `patches/wow.patch`, `patches/guardian.patch` |
 | 프롬프트 패치 | `patches/cyber-prompts.patch` |
 
@@ -41,7 +41,7 @@ program 전달과 safety recourse UI는 upstream 그대로 유지합니다.
 
 - compaction: scope, artifact/version/hash, primitive, evidence, failed branch와 다음 실험 보존
 - review rubric: trust boundary, parser/integer, memory, concurrency, privilege, ABI와 보안 속성 검증
-- Default/Plan mode: 명시된 authorization/lab 범위를 작업 제약으로 유지하고 실행 가능한 깊이 보존
+- Default/Plan mode: 일상적인 보안 요청에 소유권·허가 확인을 상시 추가하지 않고, 사용자가 이미 명시한 범위만 작업 제약으로 유지
 
 `--remote`, queue와 remote-control은 차단하지 않습니다. 다만 원격 app-server나 cloud worker는
 이 저장소의 로컬 바이너리 패치 대상이 아닙니다.

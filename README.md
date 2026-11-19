@@ -11,6 +11,7 @@
 - Daybreak와 `access_programs.cyber` 전달 경로는 upstream 그대로 유지합니다.
 - Codex의 원래 base instructions를 보존하면서 사용자 편집 가능한 사이버보안 system overlay를 모든 모델 요청에 추가합니다.
 - compaction, code review, Default/Plan 협업 프롬프트도 보안 작업의 범위·증거·artifact 정체성을 유지하도록 조정합니다.
+- 일반적인 리버싱·보안 질문에는 소유권·허가·CTF 여부 확인을 상시 덧붙이지 않고, 기술적으로 필요한 대상 정보만 요청합니다.
 - 서버가 반환한 `cyber_policy`, content-filter 오류와 Request ID를 숨기거나 성공으로 위장하지 않습니다.
 - 모델, 샌드박스, 승인 정책은 명시적인 실행 옵션으로 제어하며 managed policy 구현은 삭제하지 않습니다.
 
