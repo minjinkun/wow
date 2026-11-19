@@ -88,8 +88,8 @@ Daybreak는 클라이언트 Guardian과 다른 계층입니다. 승인된 계정
 7. binary, launcher, LICENSE, NOTICE와 BUILD_INFO의 SHA-256 생성
 
 태그 릴리스는 macOS·Linux·Windows의 x86_64·ARM64 여섯 환경에서 세 런타임 바이너리를
-빌드합니다. Rust와 GitHub artifact action은 commit SHA로 고정하고, upstream commit·tag와
-rusty_v8 manifest·archive를 각각 검증합니다.
+빌드합니다. Rust toolchain은 1.95.0으로 고정하고 GitHub artifact action은 commit SHA로
+고정하며, upstream commit·tag와 rusty_v8 manifest·archive를 각각 검증합니다.
 
 `test/verify.sh`는 build marker, Daybreak 보존, Guardian 비활성, Bash·npm launcher의
 YOLO opt-out, system overlay 전달과 패치된 binary 배치를 확인합니다.
