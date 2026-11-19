@@ -10,7 +10,7 @@ patch_files=(
   "${root}/patches/cyber-prompts.patch"
 )
 work_dir="${WOW_BUILD_DIR:-${root}/.build}"
-source_dir="${work_dir}/src-${UPSTREAM_VERSION}"
+source_dir="${work_dir}/src-${UPSTREAM_VERSION}-${PATCHSET_VERSION}"
 target_dir="${work_dir}/target-${UPSTREAM_VERSION}"
 dist_dir="${root}/dist/wow-${WOW_VERSION}-$(uname -m)"
 binaries=(codex codex-code-mode-host codex-exec-server)

@@ -23,22 +23,31 @@ absolute_path() {
   esac
 }
 
-dist_dir="${root}/dist/wow-${WOW_VERSION}-$(uname -m)"
+dist_dir="${WOW_DIST_DIR:-${root}/dist/wow-${WOW_VERSION}-$(uname -m)}"
 bin_dir="$(absolute_path "${WOW_INSTALL_DIR:-${HOME}/.local/bin}")"
 libexec_root="$(absolute_path "${WOW_LIBEXEC_DIR:-${HOME}/.local/libexec}")"
+
+if command -v sha256sum >/dev/null; then
+  sha256=(sha256sum)
+elif command -v shasum >/dev/null; then
+  sha256=(shasum -a 256)
+else
+  echo "sha256sum or shasum is required" >&2
+  exit 1
+fi
 
 if [[ ! -f "${dist_dir}/SHA256SUMS" ]]; then
   echo "missing build output: ${dist_dir} (run scripts/build.sh first)" >&2
   exit 1
 fi
-(cd "${dist_dir}" && sha256sum --check --quiet SHA256SUMS)
+(cd "${dist_dir}" && "${sha256[@]}" --check --quiet SHA256SUMS)
 
 patch_sha256="$(sed -n "s/^PATCH_SHA256='\([^']*\)'$/\1/p" "${dist_dir}/BUILD_INFO")"
 if [[ -z "${patch_sha256}" ]]; then
   echo "invalid BUILD_INFO" >&2
   exit 1
 fi
-bundle_sha256="$(sha256sum "${dist_dir}/SHA256SUMS" | awk '{print $1}')"
+bundle_sha256="$("${sha256[@]}" "${dist_dir}/SHA256SUMS" | awk '{print $1}')"
 version_dir="${libexec_root}/wow-${WOW_VERSION}-${bundle_sha256:0:12}"
 mkdir -p "${libexec_root}"
 staging="$(mktemp -d "${libexec_root}/.wow-install.XXXXXX")"
@@ -50,7 +59,7 @@ done
 for file in LICENSE NOTICE BUILD_INFO SHA256SUMS; do
   install -m 644 "${dist_dir}/${file}" "${staging}/${file}"
 done
-(cd "${staging}" && sha256sum --check --quiet SHA256SUMS)
+(cd "${staging}" && "${sha256[@]}" --check --quiet SHA256SUMS)
 
 if [[ ! -d "${version_dir}" ]]; then
   mv "${staging}" "${version_dir}"

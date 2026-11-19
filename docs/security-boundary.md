@@ -1,6 +1,6 @@
 # 보안 경계
 
-`wow`는 Codex 클라이언트의 Guardian 자동 검토가 모델 응답과 도구 호출을 별도로 판정하지 않게 만듭니다. 모델별 강제 auto-review, Guardian extension, serving assessment, native-tool review, denial resampling과 content-filter 뒤의 숨은 지침 삽입을 적용하지 않습니다. 서버 정책, 모델 동작, 운영체제 경계까지 바꾸는 패치는 아닙니다.
+`wow`는 Codex 클라이언트의 Guardian 자동 검토가 모델 응답과 도구 호출을 별도로 판정하지 않게 만듭니다. 모델별 강제 auto-review, Guardian extension, serving assessment, native-tool review, denial resampling과 content-filter 뒤의 숨은 지침 삽입을 적용하지 않습니다. auto-review 요청 메타데이터와 MCP strict auto-review의 강제 거절도 제거하며, 사이버 모델 선택은 기존 권한 설정을 보존합니다. 서버 정책, 모델 동작, 운영체제 경계까지 바꾸는 패치는 아닙니다.
 
 ## 바이너리에 남아 있는 경계
 
@@ -9,7 +9,7 @@
 - workspace trust, hooks, exec policy와 managed settings
 - OpenAI 서버 정책, 계정 entitlement와 모델 자체 동작
 
-이 항목들은 작업 주제를 다시 분류하는 Guardian 계층과 달리 명령·파일 변경의 권한과 피해 범위를 통제하거나 관리자가 정한 실행 경계를 적용하므로 구현을 유지합니다. `wow` launcher는 기본적으로 공식 YOLO 플래그를 추가하지만 사용자가 권한 옵션을 명시하면 그 설정을 우선합니다.
+이 항목들은 작업 주제를 다시 분류하는 Guardian 계층과 달리 명령·파일 변경의 권한과 피해 범위를 통제하거나 관리자가 정한 실행 경계를 적용하므로 구현을 유지합니다. `wow` launcher와 로컬 interactive/exec 진입점은 YOLO를 기본으로 사용하지만, 사용자가 권한 옵션을 명시하거나 `WOW_YOLO=0`을 설정하면 그 선택을 우선합니다.
 
 ## Daybreak
 

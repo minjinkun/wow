@@ -38,20 +38,31 @@ download_quiet() {
 repository="${WOW_GITHUB_REPOSITORY:-V4nity-dydx/wow}"
 step "플랫폼과 필수 도구 확인"
 case "$(uname -s)-$(uname -m)" in
-  Linux-x86_64 | Linux-amd64) asset="wow-linux-x86_64.tar.gz" ;;
-  Linux-aarch64 | Linux-arm64) asset="wow-linux-aarch64.tar.gz" ;;
+  Linux-x86_64 | Linux-amd64) target="x86_64-unknown-linux-gnu" ;;
+  Linux-aarch64 | Linux-arm64) target="aarch64-unknown-linux-gnu" ;;
+  Darwin-x86_64) target="x86_64-apple-darwin" ;;
+  Darwin-arm64) target="aarch64-apple-darwin" ;;
   *)
     echo "unsupported platform: $(uname -s) $(uname -m)" >&2
     exit 1
     ;;
 esac
+asset="wow-runtime-${target}.tar.gz"
 
-for command in curl sha256sum tar; do
+for command in curl tar; do
   if ! command -v "${command}" >/dev/null; then
     echo "required command not found: ${command}" >&2
     exit 1
   fi
 done
+if command -v sha256sum >/dev/null; then
+  sha256=(sha256sum)
+elif command -v shasum >/dev/null; then
+  sha256=(shasum -a 256)
+else
+  echo "required command not found: sha256sum or shasum" >&2
+  exit 1
+fi
 done_step "$(uname -s) $(uname -m)"
 
 base_url="${WOW_RELEASE_BASE_URL:-https://github.com/${repository}/releases/latest/download}"
@@ -65,7 +76,7 @@ download_quiet "${base_url}/${asset}.sha256" "${work_dir}/${asset}.sha256"
 done_step "다운로드 완료"
 
 step "SHA-256 무결성 검증"
-(cd "${work_dir}" && sha256sum --check --quiet "${asset}.sha256")
+(cd "${work_dir}" && "${sha256[@]}" --check --quiet "${asset}.sha256")
 done_step "체크섬 일치"
 
 step "릴리스 압축 해제"
@@ -78,5 +89,5 @@ if [[ ! -x "${work_dir}/scripts/install.sh" ]]; then
 fi
 
 step "로컬 설치 적용"
-"${work_dir}/scripts/install.sh" "$@"
+WOW_DIST_DIR="${work_dir}" "${work_dir}/scripts/install.sh" "$@"
 done_step "wow 설치 완료"

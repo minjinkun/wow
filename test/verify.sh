@@ -62,6 +62,15 @@ management_args="$(WOW_CODEX_BIN="${fake_dir}/codex" "${wow}" features list)"
 desc="management commands do not receive runtime defaults"
 check bash -c '! grep -Eq -- "--profile|--dangerously-bypass-approvals-and-sandbox" <<<"$1"' _ "${management_args}"
 
+if command -v node >/dev/null && [[ -f "${root}/npm/bin/wow.js" ]]; then
+  npm_args="$(WOW_CODEX_BIN="${fake_dir}/codex" WOW_PROFILE=off node "${root}/npm/bin/wow.js" exec test)"
+  desc="npm launcher enables the same YOLO default"
+  check grep -qx -- '--dangerously-bypass-approvals-and-sandbox' <<<"${npm_args}"
+  npm_optout_args="$(WOW_CODEX_BIN="${fake_dir}/codex" WOW_PROFILE=off WOW_YOLO=0 node "${root}/npm/bin/wow.js" exec test)"
+  desc="npm launcher honors WOW_YOLO=0"
+  check bash -c '! grep -q -- "--dangerously-bypass-approvals-and-sandbox" <<<"$1"' _ "${npm_optout_args}"
+fi
+
 real="$(readlink -f "${wow}")"
 real_dir="$(dirname "${real}")"
 desc="patched codex binary sits next to the launcher"

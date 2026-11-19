@@ -1,0 +1,38 @@
+{
+  "name": "wow-codex",
+  "version": "0.170.0-wow.4",
+  "description": "Security-research-focused patched OpenAI Codex CLI",
+  "license": "UNLICENSED",
+  "author": "V4nity-dydx",
+  "homepage": "https://github.com/V4nity-dydx/wow#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/V4nity-dydx/wow.git"
+  },
+  "bugs": {
+    "url": "https://github.com/V4nity-dydx/wow/issues"
+  },
+  "type": "commonjs",
+  "bin": {
+    "wow": "npm/bin/wow.js"
+  },
+  "files": [
+    "npm/",
+    "profiles/",
+    "prompts/",
+    "README.md"
+  ],
+  "scripts": {
+    "postinstall": "node npm/postinstall.js",
+    "prepack": "node npm/validate-package.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "codex",
+    "cli",
+    "reverse-engineering",
+    "cybersecurity"
+  ]
+}

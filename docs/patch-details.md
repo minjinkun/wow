@@ -7,7 +7,7 @@
 | upstream | `openai/codex` |
 | 태그 | `rust-v0.170.0` |
 | commit | `29eb79e9866b3262a777fdf8195c1b9e63684c91` |
-| patchset | `wow.3` |
+| patchset | `wow.4` |
 | 기능 패치 | `patches/wow.patch`, `patches/guardian.patch` |
 | 프롬프트 패치 | `patches/cyber-prompts.patch` |
 
@@ -19,12 +19,23 @@
 | `core/src/guardian/response_resampling.rs` | 로컬 denial resampling 정책을 설치하지 않음 |
 | `core/src/responses_retry.rs` | content-filter 뒤의 숨은 `content_filter_guidance` 대화 항목 삽입을 제거 |
 | `app-server/src/extensions.rs` | Guardian v2 extension을 등록하지 않음 |
+| `app-server/Cargo.toml`, `app-server/src/message_processor.rs` | Guardian v2/v3 제품 의존성과 v3 evidence board 정리 경로 제거 |
 | `app-server/src/request_processors/turn_processor.rs` | 직접 Guardian review 요청을 실행하지 않음 |
+| `codex-mcp/src/elicitation.rs` | strict auto-review가 결과를 내지 못하면 일반 MCP 권한·사용자 승인 흐름으로 계속 진행 |
 | `config/src/config_requirements.rs` | 모델 카탈로그가 강제하는 local auto-review를 적용하지 않음 |
+| `core/src/turn_metadata.rs` | `auto_review_enabled`와 `node_repl_auto_review_required` 메타데이터를 서버 요청에 싣지 않음 |
+| `core/src/session_prefix.rs` | Guardian 전용 하위 에이전트 재시도 금지 문구를 일반 오류 처리로 교체 |
 | `core/src/session/turn.rs` | 서버 응답의 Guardian assessment를 도구 실행 컨텍스트에 연결하지 않음 |
 | `core/src/tools/registry.rs` | native tool 실행 전 Guardian review를 호출하지 않음 |
+| `tui/src/app/thread_settings.rs` | 사이버 모델 선택이 기존 permission profile·approval policy·reviewer를 덮어쓰지 않음 |
+| `tui/src/startup_orchestration.rs`, `exec/src/lib.rs` | 권한 모드를 지정하지 않은 interactive/exec 실행에 YOLO 기본값 적용 |
+| `utils/cli/src/shared_options.rs` | 명시적 권한 옵션과 `WOW_YOLO=0`이 내부 YOLO 기본값보다 우선하도록 처리 |
 | `features/src/lib.rs` | Guardian 기능군을 항상 비활성 상태로 해석하되 Daybreak 기능은 유지 |
 | `Cargo.lock` | release 태그의 workspace crate 버전 `0.0.0`을 `0.170.0`으로 정규화 |
+
+관련 회귀 테스트도 패치에 포함합니다. content-filter 재시도에 숨은 guidance가 다시
+들어오지 않는지, MCP strict review가 일반 승인 흐름으로 복귀하는지, auto-review
+메타데이터가 빠지는지, 사이버 모델 변경이 권한을 보존하는지 확인합니다.
 
 프로토콜 타입과 명시적 permission/sandbox 구현은 호환성을 위해 유지합니다. `Cargo.lock`
 변경은 `--locked` release 빌드를 위한 기계적 버전 정규화입니다. Daybreak, cyber access
@@ -72,11 +83,16 @@ Daybreak는 클라이언트 Guardian과 다른 계층입니다. 승인된 계정
 2. checkout HEAD가 정확한 commit인지 확인
 3. 세 patch가 깨끗하게 적용되거나 이미 동일하게 적용되어 있는지 확인
 4. `cargo fmt --all --check`와 `git diff --check`
-5. `--locked --release` 빌드
-6. binary, launcher, LICENSE, NOTICE와 BUILD_INFO의 SHA-256 생성
+5. Guardian·MCP·메타데이터·사이버 모델 권한 보존에 대한 focused test
+6. `--locked --release` 빌드
+7. binary, launcher, LICENSE, NOTICE와 BUILD_INFO의 SHA-256 생성
 
-`test/verify.sh`는 build marker, Daybreak 보존, Guardian 비활성, launcher의 YOLO opt-out,
-system overlay 전달과 패치된 binary 배치를 확인합니다.
+태그 릴리스는 macOS·Linux·Windows의 x86_64·ARM64 여섯 환경에서 세 런타임 바이너리를
+빌드합니다. Rust와 GitHub artifact action은 commit SHA로 고정하고, upstream commit·tag와
+rusty_v8 manifest·archive를 각각 검증합니다.
+
+`test/verify.sh`는 build marker, Daybreak 보존, Guardian 비활성, Bash·npm launcher의
+YOLO opt-out, system overlay 전달과 패치된 binary 배치를 확인합니다.
 
 ## 기본 프로필과 humanizer-kr
 
