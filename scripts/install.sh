@@ -17,9 +17,16 @@ for arg in "$@"; do
   esac
 done
 
+absolute_path() {
+  case "$1" in
+    /*) printf '%s\n' "$1" ;;
+    *) printf '%s/%s\n' "${PWD}" "$1" ;;
+  esac
+}
+
 dist_dir="${root}/dist/wow-${WOW_VERSION}-$(uname -m)"
-bin_dir="${WOW_INSTALL_DIR:-${HOME}/.local/bin}"
-libexec_root="${WOW_LIBEXEC_DIR:-${HOME}/.local/libexec}"
+bin_dir="$(absolute_path "${WOW_INSTALL_DIR:-${HOME}/.local/bin}")"
+libexec_root="$(absolute_path "${WOW_LIBEXEC_DIR:-${HOME}/.local/libexec}")"
 
 if [[ ! -f "${dist_dir}/SHA256SUMS" ]]; then
   echo "missing build output: ${dist_dir} (run scripts/build.sh first)" >&2
@@ -53,7 +60,7 @@ fi
 mkdir -p "${bin_dir}"
 ln -sfn "${version_dir}/wow" "${bin_dir}/wow"
 
-codex_home="${WOW_CODEX_HOME:-${CODEX_HOME:-${HOME}/.codex}}"
+codex_home="$(absolute_path "${WOW_CODEX_HOME:-${CODEX_HOME:-${HOME}/.codex}}")"
 if [[ "${install_profile}" == "1" ]]; then
   profile_target="${codex_home}/wow.config.toml"
   mkdir -p "${codex_home}"

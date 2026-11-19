@@ -136,6 +136,16 @@ mkdir -p "${dist_dir}"
 for name in "${binaries[@]}"; do
   install -m 755 "${target_dir}/release/${name}" "${dist_dir}/${name}"
 done
+if [[ "${WOW_STRIP_RELEASE:-1}" == "1" ]]; then
+  strip_bin="${STRIP_BIN:-$(command -v strip || true)}"
+  if [[ -z "${strip_bin}" ]]; then
+    echo "strip not found; install binutils or set WOW_STRIP_RELEASE=0" >&2
+    exit 1
+  fi
+  for name in "${binaries[@]}"; do
+    "${strip_bin}" --strip-debug "${dist_dir}/${name}"
+  done
+fi
 install -m 755 "${root}/bin/wow" "${dist_dir}/wow"
 install -m 644 "${source_dir}/LICENSE" "${dist_dir}/LICENSE"
 install -m 644 "${source_dir}/NOTICE" "${dist_dir}/NOTICE"

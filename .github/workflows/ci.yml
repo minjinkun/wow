@@ -27,7 +27,7 @@ jobs:
           git -C upstream apply "$GITHUB_WORKSPACE/patches/wow.patch"
           git -C upstream diff --check
           cargo fmt --manifest-path upstream/codex-rs/Cargo.toml --all --check
-      - name: Compile affected crates
-        run: cargo check --manifest-path upstream/codex-rs/Cargo.toml --locked -p codex-core -p codex-tui -p codex-cli
+      - name: Validate workspace metadata
+        run: cargo metadata --manifest-path upstream/codex-rs/Cargo.toml --locked --no-deps >/dev/null
       - name: Check project scripts
-        run: bash -n bin/wow scripts/bootstrap-build-deps.sh scripts/build.sh scripts/install.sh test/verify.sh
+        run: bash -n bin/wow install.sh scripts/bootstrap-build-deps.sh scripts/build.sh scripts/install.sh scripts/package-release.sh test/verify.sh

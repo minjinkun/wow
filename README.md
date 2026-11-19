@@ -54,18 +54,39 @@ Daybreak 관련 소스와 기능 플래그는 수정하지 않습니다. 계정�
 공식 Codex와 동일하게 `/daybreak` 또는 해당 CLI 설정을 사용할 수 있습니다. 로컬 패치는
 Daybreak 권한을 만들거나 서버 권한 검사를 우회하지 않습니다.
 
-## 빌드와 설치
+## 빠른 설치
+
+Linux x86_64에서는 GitHub Release의 사전 빌드 바이너리를 내려받아 체크섬을 검증하고
+설치합니다. Rust나 시스템 개발 패키지는 필요하지 않습니다.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/V4nity-dydx/wow/main/install.sh | bash
+```
+
+설치기는 `~/.local/bin/wow`을 최신 검증된 번들로 전환하고 보안 연구 프로필과
+`humanizer-kr` 플러그인을 기본으로 설치합니다. 선택 기능을 끄려면 인수를 전달합니다.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/V4nity-dydx/wow/main/install.sh \
+  | bash -s -- --without-security-profile --without-humanizer
+```
+
+## 소스 빌드
 
 Linux 기준 요구 사항은 Git과 Rust 1.95.0입니다. 시스템 개발 패키지가 없으면 설치기가
 Ubuntu/Debian 패키지를 `.build/sysroot`에 내려받아 비루트 환경에서 사용합니다. 시스템에
 직접 설치할 수 있다면 다음 패키지를 미리 설치해도 됩니다.
 
 ```bash
-sudo apt-get install -y build-essential pkg-config libcap-dev libasound2-dev
+sudo apt-get install -y build-essential pkg-config libssl-dev libcap-dev libasound2-dev
 ./scripts/build.sh
 ./scripts/install.sh
 ./test/verify.sh
 ```
+
+첫 소스 빌드는 Codex 전체와 V8 의존성을 컴파일하므로 오래 걸릴 수 있습니다. 이후 빌드는
+Cargo 캐시를 재사용합니다. 태그 릴리스는 CI가 소스 빌드한 결과에서 디버그 심볼을 제거하고
+`wow-linux-<arch>.tar.gz`와 SHA-256 파일을 자동 발행합니다.
 
 빌드는 upstream 태그뿐 아니라 고정된 commit SHA까지 확인합니다. 설치 디렉터리는 전체
 배포 번들의 SHA-256을 포함하므로 패치나 launcher가 바뀌면 새 디렉터리에 설치하고
