@@ -1,0 +1,110 @@
+# wow
+
+`wow`는 OpenAI Codex CLI의 로컬 자동 검토 계층을 최소 범위로 바꾸는 패치 빌드입니다.
+현재 기준은 Codex `0.170.0`이며, 공식 `codex` 설치와 서버 측 정책은 건드리지 않습니다.
+
+## 설계 원칙
+
+- Guardian은 도구 호출을 자동 승인하거나 거절하지 않고 기존 사용자 승인 흐름으로 넘깁니다.
+- Guardian 거절에 따른 로컬 자동 재샘플링과 숨은 `content_filter_guidance` 누적을 끕니다.
+- TUI는 공유 app-server daemon 대신 패치된 바이너리 안의 embedded app-server를 사용합니다.
+- Daybreak와 `access_programs.cyber` 전달 경로는 upstream 그대로 유지합니다.
+- 서버가 반환한 `cyber_policy`, content-filter 오류와 Request ID를 숨기거나 성공으로 위장하지 않습니다.
+- 모델, 샌드박스, 승인 정책은 명시적인 실행 옵션으로 제어하며 managed policy 구현은 삭제하지 않습니다.
+
+동작 패치는 네 개의 Rust 파일에만 적용됩니다. 별도로 upstream release 태그의 workspace
+버전과 맞추기 위한 `Cargo.lock` 정규화가 포함됩니다.
+
+## 기본 실행 방식
+
+설치된 `wow` launcher는 별도 권한 옵션이 없을 때 다음 플래그를 추가합니다.
+
+```text
+--dangerously-bypass-approvals-and-sandbox
+```
+
+따라서 설치 후에는 아래처럼 실행하면 바로 패치본과 YOLO 기본값이 적용됩니다.
+
+```bash
+wow
+```
+
+기본값을 끄려면 다음처럼 실행합니다.
+
+```bash
+WOW_YOLO=0 wow
+```
+
+`--sandbox`, `--ask-for-approval`, `--approve-for-me` 또는 bypass 플래그를 직접 지정하면
+launcher가 기본값을 추가하지 않습니다. `--remote`, `queue`, `remote-control`은 패치되지 않은
+서버로 실행 경계가 넘어갈 수 있어 기본적으로 거절합니다. 의도적으로 사용할 때만
+`WOW_ALLOW_REMOTE=1`을 지정합니다.
+
+Codex 로그인과 기존 메모리를 재사용하도록 기본 `CODEX_HOME`은 바꾸지 않습니다. 완전히
+분리하려면 다음 변수를 사용합니다.
+
+```bash
+WOW_CODEX_HOME="$HOME/.wow-codex" wow login
+WOW_CODEX_HOME="$HOME/.wow-codex" wow
+```
+
+## Daybreak
+
+Daybreak 관련 소스와 기능 플래그는 수정하지 않습니다. 계정과 workspace가 승인되어 있다면
+공식 Codex와 동일하게 `/daybreak` 또는 해당 CLI 설정을 사용할 수 있습니다. 로컬 패치는
+Daybreak 권한을 만들거나 서버 권한 검사를 우회하지 않습니다.
+
+## 빌드와 설치
+
+Linux 기준 요구 사항은 Git과 Rust 1.95.0입니다. 시스템 개발 패키지가 없으면 설치기가
+Ubuntu/Debian 패키지를 `.build/sysroot`에 내려받아 비루트 환경에서 사용합니다. 시스템에
+직접 설치할 수 있다면 다음 패키지를 미리 설치해도 됩니다.
+
+```bash
+sudo apt-get install -y build-essential pkg-config libcap-dev libasound2-dev
+./scripts/build.sh
+./scripts/install.sh
+./test/verify.sh
+```
+
+빌드는 upstream 태그뿐 아니라 고정된 commit SHA까지 확인합니다. 설치 디렉터리는 전체
+배포 번들의 SHA-256을 포함하므로 패치나 launcher가 바뀌면 새 디렉터리에 설치하고
+`~/.local/bin/wow` 링크만 검증된 새 빌드로 전환합니다.
+
+빌드 식별 정보는 다음 명령으로 확인할 수 있습니다.
+
+```bash
+wow --version
+wow --wow-info
+```
+
+## 기본 보안 연구·한국어 프로필
+
+기본 Codex 지침을 교체하지 않고 `developer_instructions`만 추가하는 프로필이
+`profiles/wow.config.toml`에 있습니다. 설치 시 기본으로 적용되며 다음을 포함합니다.
+
+- 승인된 보안 연구와 리버싱 작업의 구체성·재현성 우선
+- 서버 오류와 Request ID 보존
+- 챗봇식 워밍업, 번역투, 과한 높임과 불필요한 구조화를 줄이는 자연스러운 한국어
+- 한국어 글쓰기·윤문 작업에서 `$humanizer-kr` 자동 사용
+
+```bash
+./scripts/install.sh
+wow
+```
+
+설치기는 [humanizer-kr](https://github.com/hjongc/humanizer-kr) `v0.3.1` 플러그인도
+기본으로 등록합니다. 프로필이 설치되어 있으면 launcher가 `-p wow`를 자동 추가합니다.
+런타임에서 끄려면 `WOW_PROFILE=off`, 설치 자체를 생략하려면
+`--without-security-profile --without-humanizer`를 사용합니다. 기존 `wow.config.toml`은
+`--force-profile` 없이는 덮어쓰지 않습니다.
+
+## 패치하지 않는 것
+
+- OpenAI 서버의 사이버보안 분류와 계정 권한
+- Daybreak entitlement
+- exec policy의 고정 위험 명령 규칙
+- managed requirements와 조직 정책
+- 사용자가 명시한 샌드박스·승인 설정
+
+파일별 변경과 검증 경계는 [패치 상세](docs/patch-details.md)에 정리되어 있습니다.
