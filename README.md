@@ -87,7 +87,7 @@ registry에도 배포할 수 있습니다.
 
 ```bash
 npm install -g \
-  https://github.com/V4nity-dydx/wow/releases/latest/download/wow-codex-0.170.0-wow.4.tgz
+  https://github.com/V4nity-dydx/wow/releases/latest/download/wow-codex-0.170.0-wow.5.tgz
 wow --version
 ```
 

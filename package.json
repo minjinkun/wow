@@ -1,6 +1,6 @@
 {
   "name": "wow-codex",
-  "version": "0.170.0-wow.4",
+  "version": "0.170.0-wow.5",
   "description": "Security-research-focused patched OpenAI Codex CLI",
   "license": "UNLICENSED",
   "author": "V4nity-dydx",

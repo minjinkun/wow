@@ -1,11 +1,11 @@
 {
-  "wowVersion": "0.170.0-wow.4",
+  "wowVersion": "0.170.0-wow.5",
   "codexVersion": "0.170.0",
   "upstreamTag": "rust-v0.170.0",
   "upstreamCommit": "29eb79e9866b3262a777fdf8195c1b9e63684c91",
-  "patchset": "wow.4",
+  "patchset": "wow.5",
   "patchSha256": "3e7c24c1ffaf9cec206da65d53d748d59eb9ba505092e0f8e1bcf6f4ff4eb880",
-  "releaseTag": "v0.170.0-wow.4",
+  "releaseTag": "v0.170.0-wow.5",
   "repository": "V4nity-dydx/wow",
   "assets": {
     "aarch64-apple-darwin": {
