@@ -1,12 +1,12 @@
 {
-  "wowVersion": "0.170.0-wow.5",
-  "codexVersion": "0.170.0",
-  "upstreamTag": "rust-v0.170.0",
-  "upstreamCommit": "29eb79e9866b3262a777fdf8195c1b9e63684c91",
-  "patchset": "wow.5",
-  "patchSha256": "3e7c24c1ffaf9cec206da65d53d748d59eb9ba505092e0f8e1bcf6f4ff4eb880",
-  "releaseTag": "v0.170.0-wow.5",
-  "repository": "V4nity-dydx/wow",
+  "wowVersion": "0.177.4-wow.7",
+  "codexVersion": "0.177.4",
+  "upstreamTag": "rust-v0.177.4",
+  "upstreamCommit": "50c90d2e9294930c2a5ee77eb106498f1e2a096e",
+  "patchset": "wow.7",
+  "patchSha256": "98143615a6b5e2650854d87bb69fd0f01aca0859e257cce00c3efee3441ae31e",
+  "releaseTag": "v0.177.4-wow.7",
+  "repository": "minjinkun/wow",
   "assets": {
     "aarch64-apple-darwin": {
       "file": "wow-runtime-aarch64-apple-darwin.tar.gz"

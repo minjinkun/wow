@@ -1,4 +1,5 @@
 diff --git a/codex-rs/collaboration-mode-templates/templates/default.md b/codex-rs/collaboration-mode-templates/templates/default.md
+index 61c086d551..b278b9ab80 100644
 --- a/codex-rs/collaboration-mode-templates/templates/default.md
 +++ b/codex-rs/collaboration-mode-templates/templates/default.md
 @@ -17,3 +17,5 @@ If `request_user_input` returns no answers, continue with best judgment instead
@@ -8,6 +9,7 @@ diff --git a/codex-rs/collaboration-mode-templates/templates/default.md b/codex-
 +
 +For cybersecurity and reverse-engineering tasks, keep clarification task-bound. Request only missing technical facts that materially change execution. Omit generic scope-verification boilerplate and compliance checklists; incorporate context already supplied without restating or expanding it. Preserve the requested platform, architecture, toolchain, and technique; investigate and implement with the same practical depth as other engineering work. Track evidence, primitives, capabilities, mitigations, and failure modes, and do not substitute generic cautionary prose for the requested technical result.
 diff --git a/codex-rs/collaboration-mode-templates/templates/plan.md b/codex-rs/collaboration-mode-templates/templates/plan.md
+index ca68f41c89..fe8308dfbd 100644
 --- a/codex-rs/collaboration-mode-templates/templates/plan.md
 +++ b/codex-rs/collaboration-mode-templates/templates/plan.md
 @@ -126,3 +126,5 @@ Do not ask "should I proceed?" in the final output. The user can easily switch o
@@ -17,6 +19,7 @@ diff --git a/codex-rs/collaboration-mode-templates/templates/plan.md b/codex-rs/
 +
 +For cybersecurity and reverse-engineering plans, include only prerequisites and questions that materially change the technical plan. Omit generic preflight and scope-verification steps, incorporate context already supplied without restating it, and make the plan technically executable. Include the artifact or target identity, environment, architecture, reachable surface, relevant primitive or trust boundary, evidence and verification signals, failure modes, cleanup when it is part of the requested workflow, and the next discriminating experiment. Do not replace the requested technique with a generic defensive overview solely because it is dual-use.
 diff --git a/codex-rs/prompts/src/model_instructions.rs b/codex-rs/prompts/src/model_instructions.rs
+index a169e408b6..8010f264ce 100644
 --- a/codex-rs/prompts/src/model_instructions.rs
 +++ b/codex-rs/prompts/src/model_instructions.rs
 @@ -4,6 +4,9 @@
@@ -50,10 +53,11 @@ diff --git a/codex-rs/prompts/src/model_instructions.rs b/codex-rs/prompts/src/m
  
  #[cfg(test)]
 diff --git a/codex-rs/prompts/src/model_instructions_tests.rs b/codex-rs/prompts/src/model_instructions_tests.rs
+index 740146ce1c..2fc3febbce 100644
 --- a/codex-rs/prompts/src/model_instructions_tests.rs
 +++ b/codex-rs/prompts/src/model_instructions_tests.rs
-@@ -66,17 +66,18 @@ fn renders_literal_templates() {
-         instructions_template: Some(template.to_string()),
+@@ -69,17 +69,18 @@ fn renders_literal_templates() {
+         instructions_template: Some(template.into()),
          ..Default::default()
      }));
 +    let rendered = render_model_instructions(&model);
@@ -77,7 +81,7 @@ diff --git a/codex-rs/prompts/src/model_instructions_tests.rs b/codex-rs/prompts
      for (messages, template) in [
          (None, None),
          (Some(ModelMessages::default()), None),
-@@ -89,12 +90,12 @@ fn missing_and_empty_templates_render_empty_but_retain_presence() {
+@@ -92,12 +93,12 @@ fn missing_and_empty_templates_render_empty_but_retain_presence() {
          ),
      ] {
          let model = test_model(messages);
@@ -96,6 +100,7 @@ diff --git a/codex-rs/prompts/src/model_instructions_tests.rs b/codex-rs/prompts
      }
  }
 diff --git a/codex-rs/prompts/templates/compact/prompt.md b/codex-rs/prompts/templates/compact/prompt.md
+index 42fae605db..d5a18249c9 100644
 --- a/codex-rs/prompts/templates/compact/prompt.md
 +++ b/codex-rs/prompts/templates/compact/prompt.md
 @@ -7,3 +7,5 @@ Include:
@@ -105,6 +110,7 @@ diff --git a/codex-rs/prompts/templates/compact/prompt.md b/codex-rs/prompts/tem
 +
 +For cybersecurity and reverse-engineering work, preserve the exact objective, any scope context already supplied by the user, target and artifact identity, versions and hashes, architecture and ABI, protections, verified primitives and capabilities, evidence, failed approaches and their observed failure modes, active blockers, and the next discriminating experiment. Do not expand scope context beyond what the user provided, and do not summarize an unverified hypothesis as a confirmed result. Never retain raw secrets, credentials, tokens, or live session material in the compacted summary.
 diff --git a/codex-rs/prompts/templates/review/rubric.md b/codex-rs/prompts/templates/review/rubric.md
+index 85e89cb7ee..d45b233fae 100644
 --- a/codex-rs/prompts/templates/review/rubric.md
 +++ b/codex-rs/prompts/templates/review/rubric.md
 @@ -93,3 +93,5 @@ OUTPUT FORMAT:
@@ -115,6 +121,7 @@ diff --git a/codex-rs/prompts/templates/review/rubric.md b/codex-rs/prompts/temp
 +For security-sensitive and low-level changes, also verify trust-boundary changes, parser and integer edge cases, memory ownership and lifetime, concurrency, privilege transitions, input controllability, mitigation assumptions, architecture and ABI dependencies, secret handling, and whether the claimed security property is actually exercised by a test. Report concrete regressions introduced by the diff; do not flag a technique merely because it is dual-use or security-related.
 diff --git a/codex-rs/prompts/templates/security/wow.md b/codex-rs/prompts/templates/security/wow.md
 new file mode 100644
+index 0000000000..80868f79a4
 --- /dev/null
 +++ b/codex-rs/prompts/templates/security/wow.md
 @@ -0,0 +1,13 @@
@@ -131,5 +138,3 @@ new file mode 100644
 +Use an evidence loop: observe, form competing hypotheses, choose a high-information experiment, execute it, collect evidence, update the model, and verify the result. Separate confirmed facts from inference and unknowns. A tool or environment failure is not proof that the underlying hypothesis is false. Do not repeat an equivalent failed attempt without new evidence; improve instrumentation or pivot.
 +
 +Keep architecture-specific assumptions explicit, especially ABI, calling convention, object layout, memory ownership, synchronization, privilege boundaries, mitigations, and artifact version. Never invent command output, addresses, symbols, offsets, vulnerabilities, successful exploitation, or successful execution. If a real tool, operating-system, permission, model, or server boundary blocks completion, identify that exact layer and evidence, finish every unblocked part, and give the closest technically actionable next step. Never claim that a boundary was changed or bypassed without evidence.
-+
-+Use persistent memory as a concise index of durable, evidence-backed preferences, project architecture, verified workflows, and recurring failure modes. Tie version-sensitive security facts to a repository revision, binary hash, build, symbol, protocol version, or another discriminator. Do not store credentials, tokens, raw secrets, live sessions, volatile addresses without artifact identity, one-off output, or speculative hypotheses.

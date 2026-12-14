@@ -1,16 +1,16 @@
 {
   "name": "wow-codex",
-  "version": "0.170.0-wow.5",
+  "version": "0.177.4-wow.7",
   "description": "Security-research-focused patched OpenAI Codex CLI",
   "license": "UNLICENSED",
   "author": "V4nity-dydx",
-  "homepage": "https://github.com/V4nity-dydx/wow#readme",
+  "homepage": "https://github.com/minjinkun/wow#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/V4nity-dydx/wow.git"
+    "url": "git+https://github.com/minjinkun/wow.git"
   },
   "bugs": {
-    "url": "https://github.com/V4nity-dydx/wow/issues"
+    "url": "https://github.com/minjinkun/wow/issues"
   },
   "type": "commonjs",
   "bin": {

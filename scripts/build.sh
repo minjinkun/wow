@@ -4,6 +4,10 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "${root}/versions.env"
 
+if [[ -n "${RUST_TOOLCHAIN:-}" && -z "${RUSTUP_TOOLCHAIN:-}" ]]; then
+  export RUSTUP_TOOLCHAIN="${RUST_TOOLCHAIN}"
+fi
+
 patch_files=(
   "${root}/patches/wow.patch"
   "${root}/patches/guardian.patch"
@@ -20,7 +24,7 @@ if [[ -z "${cargo_bin}" && -x "${HOME}/.cargo/bin/cargo" ]]; then
   cargo_bin="${HOME}/.cargo/bin/cargo"
 fi
 if [[ -z "${cargo_bin}" ]]; then
-  echo "cargo not found; install Rust 1.95.0 or set CARGO_BIN" >&2
+  echo "cargo not found; install Rust ${RUST_TOOLCHAIN} or set CARGO_BIN" >&2
   exit 1
 fi
 for patch_file in "${patch_files[@]}"; do
@@ -87,7 +91,7 @@ if [[ -z "${rustc_bin}" && -x "${HOME}/.cargo/bin/rustc" ]]; then
   rustc_bin="${HOME}/.cargo/bin/rustc"
 fi
 if [[ -z "${rustc_bin}" ]]; then
-  echo "rustc not found; install Rust 1.95.0 or set RUSTC_BIN" >&2
+  echo "rustc not found; install Rust ${RUST_TOOLCHAIN} or set RUSTC_BIN" >&2
   exit 1
 fi
 host_target="$(${rustc_bin} -vV | sed -n 's/^host: //p')"

@@ -5,9 +5,10 @@
 | 항목 | 값 |
 | --- | --- |
 | upstream | `openai/codex` |
-| 태그 | `rust-v0.170.0` |
-| commit | `29eb79e9866b3262a777fdf8195c1b9e63684c91` |
-| patchset | `wow.4` |
+| 태그 | `rust-v0.177.4` |
+| commit | `50c90d2e9294930c2a5ee77eb106498f1e2a096e` |
+| patchset | `wow.7` |
+| Rust | `1.99.1` |
 | 기능 패치 | `patches/wow.patch`, `patches/guardian.patch` |
 | 프롬프트 패치 | `patches/cyber-prompts.patch` |
 
@@ -31,13 +32,17 @@
 | `tui/src/startup_orchestration.rs`, `exec/src/lib.rs` | 권한 모드를 지정하지 않은 interactive/exec 실행에 YOLO 기본값 적용 |
 | `utils/cli/src/shared_options.rs` | 명시적 권한 옵션과 `WOW_YOLO=0`이 내부 YOLO 기본값보다 우선하도록 처리 |
 | `features/src/lib.rs` | Guardian 기능군을 항상 비활성 상태로 해석하되 Daybreak 기능은 유지 |
-| `Cargo.lock` | release 태그의 workspace crate 버전 `0.0.0`을 `0.170.0`으로 정규화 |
+| `config/src/state.rs`, `config/src/loader/*` | 로컬 프로세스에서 시스템·MDM·클라우드 managed requirements를 기본적으로 무시하고 명시적 opt-in만 허용 |
+| `cli/src/main.rs`, `exec-server-cli/src/main.rs` | 설정을 읽기 전에 wow managed-requirements 모드를 초기화 |
+| `Cargo.lock` | release 태그의 workspace crate 버전 `0.0.0`을 `0.177.4`로 정규화 |
 
 관련 회귀 테스트도 패치에 포함합니다. content-filter 재시도에 숨은 guidance가 다시
 들어오지 않는지, MCP strict review가 일반 승인 흐름으로 복귀하는지, auto-review
 메타데이터가 빠지는지, 사이버 모델 변경이 권한을 보존하는지 확인합니다.
 
-프로토콜 타입과 명시적 permission/sandbox 구현은 호환성을 위해 유지합니다. `Cargo.lock`
+프로토콜 타입, 고정 위험 명령 판별과 명시적 permission/sandbox 구현은 호환성과 실제 위험
+통제를 위해 유지합니다. managed requirements 구현도 upstream 호환성을 위해 남겨 두지만
+`WOW_MANAGED_REQUIREMENTS=1`을 지정한 경우에만 로컬 런타임에 적용합니다. `Cargo.lock`
 변경은 `--locked` release 빌드를 위한 기계적 버전 정규화입니다. Daybreak, cyber access
 program 전달과 safety recourse UI는 upstream 그대로 유지합니다.
 
@@ -88,11 +93,12 @@ Daybreak는 클라이언트 Guardian과 다른 계층입니다. 승인된 계정
 7. binary, launcher, LICENSE, NOTICE와 BUILD_INFO의 SHA-256 생성
 
 태그 릴리스는 macOS·Linux·Windows의 x86_64·ARM64 여섯 환경에서 세 런타임 바이너리를
-빌드합니다. Rust toolchain은 1.95.0으로 고정하고 GitHub artifact action은 commit SHA로
+빌드합니다. Rust toolchain은 1.99.1로 고정하고 GitHub artifact action은 commit SHA로
 고정하며, upstream commit·tag와 rusty_v8 manifest·archive를 각각 검증합니다.
 
 `test/verify.sh`는 build marker, Daybreak 보존, Guardian 비활성, Bash·npm launcher의
-YOLO opt-out, system overlay 전달과 패치된 binary 배치를 확인합니다.
+YOLO opt-out, managed requirements 기본 비활성·명시적 opt-in, system overlay 전달과
+패치된 binary 배치를 확인합니다.
 
 ## 기본 프로필과 humanizer-kr
 

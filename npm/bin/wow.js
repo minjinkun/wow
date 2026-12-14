@@ -51,6 +51,9 @@ const env = { ...process.env };
 if (env.WOW_CODEX_HOME) {
   env.CODEX_HOME = env.WOW_CODEX_HOME;
 }
+if (!Object.prototype.hasOwnProperty.call(env, "WOW_MANAGED_REQUIREMENTS")) {
+  env.WOW_MANAGED_REQUIREMENTS = "0";
+}
 
 function wowConfigHome() {
   if (env.WOW_CONFIG_HOME) return env.WOW_CONFIG_HOME;

@@ -20,8 +20,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          rustup toolchain install 1.95.0 --profile minimal --component rustfmt
-          rustup default 1.95.0
+          rustup toolchain install 1.99.1 --profile minimal --component rustfmt
+          rustup default 1.99.1
       - name: Install native dependencies
         shell: bash
         run: |
@@ -95,11 +95,13 @@ jobs:
         run: |
           set -euo pipefail
           cargo test --locked -p codex-features
+          cargo test --locked -p codex-config --test wow_policy_mode
           cargo test --locked -p codex-utils-cli yolo
           cargo test --locked -p codex-mcp strict_auto_review
           cargo test --locked -p codex-core turn_metadata --lib
           cargo test --locked -p codex-core mcp_tool_call_request_meta --lib
           cargo test --locked -p codex-core session_prefix --lib
+          cargo test --locked -p codex-core forced_rm_requires_approval_or_specific_rejection_on_all_platforms --lib
           cargo test --locked -p codex-tui selecting_cyber_model_does_not_override_permissions --lib
           cargo test --locked -p codex-core --test all content_filter_guidance_is_not_appended
       - name: Check project launchers and package metadata

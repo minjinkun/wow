@@ -35,7 +35,7 @@ download_quiet() {
   curl --fail --silent --show-error --location "$1" --output "$2"
 }
 
-repository="${WOW_GITHUB_REPOSITORY:-V4nity-dydx/wow}"
+repository="${WOW_GITHUB_REPOSITORY:-minjinkun/wow}"
 step "플랫폼과 필수 도구 확인"
 case "$(uname -s)-$(uname -m)" in
   Linux-x86_64 | Linux-amd64) target="x86_64-unknown-linux-gnu" ;;

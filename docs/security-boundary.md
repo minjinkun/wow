@@ -1,15 +1,26 @@
 # 보안 경계
 
-`wow`는 Codex 클라이언트의 Guardian 자동 검토가 모델 응답과 도구 호출을 별도로 판정하지 않게 만듭니다. 모델별 강제 auto-review, Guardian extension, serving assessment, native-tool review, denial resampling과 content-filter 뒤의 숨은 지침 삽입을 적용하지 않습니다. auto-review 요청 메타데이터와 MCP strict auto-review의 강제 거절도 제거하며, 사이버 모델 선택은 기존 권한 설정을 보존합니다. 서버 정책, 모델 동작, 운영체제 경계까지 바꾸는 패치는 아닙니다.
+`wow`는 Codex 클라이언트의 Guardian 자동 검토가 모델 응답과 도구 호출을 별도로 판정하지 않게 만듭니다. 모델별 강제 auto-review, Guardian extension, serving assessment, native-tool review, denial resampling과 content-filter 뒤의 숨은 지침 삽입을 적용하지 않습니다. auto-review 요청 메타데이터와 MCP strict auto-review의 강제 거절도 제거하며, 사이버 모델 선택은 기존 권한 설정을 보존합니다. 시스템·MDM·클라우드 managed requirements는 기본적으로 로드하지 않아 조직 정책이 사용자의 로컬 실행 선택을 덮어쓰지 못하게 합니다. 서버 정책, 모델 동작, 운영체제 경계까지 바꾸는 패치는 아닙니다.
 
 ## 바이너리에 남아 있는 경계
 
 - 명시적인 사용자 승인 정책과 승인 UI
 - 파일·명령 샌드박스와 permission profile
-- workspace trust, hooks, exec policy와 managed settings
+- workspace trust, 사용자·프로젝트 hooks와 exec policy
+- 고정 위험 명령 판별, 파괴적 명령 차단과 실행 대상 무결성 검사
 - OpenAI 서버 정책, 계정 entitlement와 모델 자체 동작
 
-이 항목들은 작업 주제를 다시 분류하는 Guardian 계층과 달리 명령·파일 변경의 권한과 피해 범위를 통제하거나 관리자가 정한 실행 경계를 적용하므로 구현을 유지합니다. `wow` launcher와 로컬 interactive/exec 진입점은 YOLO를 기본으로 사용하지만, 사용자가 권한 옵션을 명시하거나 `WOW_YOLO=0`을 설정하면 그 선택을 우선합니다.
+이 항목들은 작업 주제를 다시 분류하는 Guardian 계층과 달리 사용자가 선택한 권한과 실제 피해 범위를 통제하므로 유지합니다. `wow` launcher와 로컬 interactive/exec 진입점은 YOLO를 기본으로 사용하지만, 사용자가 권한 옵션을 명시하거나 `WOW_YOLO=0`을 설정하면 그 선택을 우선합니다.
+
+## 관리정책 모드
+
+로컬 `wow`와 번들 `codex`, `codex-exec-server`는 시작할 때 managed requirements를
+비활성화합니다. 따라서 강제 approval/reviewer/sandbox, managed exec rules, managed
+`deny_read`, 네트워크·도구 제한과 `additional_developer_instructions`가 유효 설정에
+들어오지 않습니다. 사용자·프로젝트 설정은 계속 적용됩니다.
+
+원본 조직 관리 동작은 `WOW_MANAGED_REQUIREMENTS=1`로 명시적으로 복원할 수 있습니다.
+이 선택은 원격 app-server나 cloud worker에는 적용되지 않습니다.
 
 ## Daybreak
 

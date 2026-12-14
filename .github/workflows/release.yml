@@ -94,8 +94,8 @@ jobs:
           TARGET: ${{ matrix.target }}
         run: |
           set -euo pipefail
-          rustup toolchain install 1.95.0 --profile minimal --component rustfmt --target "${TARGET}"
-          rustup default 1.95.0
+          rustup toolchain install 1.99.1 --profile minimal --component rustfmt --target "${TARGET}"
+          rustup default 1.99.1
 
       - name: Fetch and patch pinned Codex
         shell: bash

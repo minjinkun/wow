@@ -47,6 +47,12 @@ if [[ -n "${WOW_CODEX_HOME:-}" ]]; then
   export CODEX_HOME="${WOW_CODEX_HOME}"
 fi
 
+# The patched binaries ignore host, MDM, and cloud managed requirements by
+# default. Export the mode as well so child runtimes inherit the same choice.
+if [[ -z "${WOW_MANAGED_REQUIREMENTS+x}" ]]; then
+  export WOW_MANAGED_REQUIREMENTS=0
+fi
+
 if [[ -z "${WOW_SYSTEM_PROMPT+x}" ]]; then
   wow_config_home="${WOW_CONFIG_HOME:-${XDG_CONFIG_HOME:-${HOME}/.config}/wow}"
   wow_system_file="${WOW_SYSTEM_FILE:-${wow_config_home}/system.md}"
