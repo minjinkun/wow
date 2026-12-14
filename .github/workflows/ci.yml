@@ -60,7 +60,8 @@ jobs:
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: upstream/codex-rs -> target
-          key: ci-x86_64-unknown-linux-gnu
+          key: ci-registry-x86_64-unknown-linux-gnu
+          cache-targets: false
       - name: Configure verified rusty_v8 artifacts
         shell: bash
         run: |
@@ -92,6 +93,7 @@ jobs:
         shell: bash
         env:
           CARGO_BUILD_JOBS: "2"
+          CARGO_INCREMENTAL: "0"
           CARGO_PROFILE_TEST_DEBUG: "0"
           RUST_MIN_STACK: "16777216"
         run: |
