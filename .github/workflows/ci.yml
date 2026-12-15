@@ -124,7 +124,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bash -n bin/wow install.sh scripts/bootstrap-build-deps.sh scripts/build.sh scripts/install.sh scripts/package-release.sh test/verify.sh
+          bash -n bin/wow install.sh portable/install.sh portable/verify.sh scripts/bootstrap-build-deps.sh scripts/build.sh scripts/install.sh scripts/package-release.sh test/verify.sh
           node --check npm/bin/wow.js
           node --check npm/postinstall.js
           node --check npm/finalize-manifest.js
