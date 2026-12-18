@@ -107,7 +107,7 @@ jobs:
           CARGO_BUILD_JOBS: "2"
           CARGO_INCREMENTAL: "0"
           CARGO_PROFILE_TEST_DEBUG: "0"
-          RUST_MIN_STACK: "16777216"
+          RUST_MIN_STACK: "33554432"
         run: |
           set -euo pipefail
           cargo test --locked -p codex-features

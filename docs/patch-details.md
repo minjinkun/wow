@@ -5,9 +5,9 @@
 | 항목 | 값 |
 | --- | --- |
 | upstream | `openai/codex` |
-| 태그 | `rust-v0.177.4` |
-| commit | `50c90d2e9294930c2a5ee77eb106498f1e2a096e` |
-| patchset | `wow.7` |
+| 태그 | `rust-v0.179.0` |
+| commit | `def35dcf1e9d26e96d542cbe87d9db15d088cb6b` |
+| patchset | `wow.8` |
 | Rust | `1.99.1` |
 | 기능 패치 | `patches/wow.patch`, `patches/guardian.patch` |
 | 프롬프트 패치 | `patches/cyber-prompts.patch` |
@@ -34,7 +34,7 @@
 | `features/src/lib.rs` | Guardian 기능군을 항상 비활성 상태로 해석하되 Daybreak 기능은 유지 |
 | `config/src/state.rs`, `config/src/loader/*` | 로컬 프로세스에서 시스템·MDM·클라우드 managed requirements를 기본적으로 무시하고 명시적 opt-in만 허용 |
 | `cli/src/main.rs`, `exec-server-cli/src/main.rs` | 설정을 읽기 전에 wow managed-requirements 모드를 초기화 |
-| `Cargo.lock` | release 태그의 workspace crate 버전 `0.0.0`을 `0.177.4`로 정규화 |
+| `Cargo.lock` | release 태그의 workspace crate 버전 `0.0.0`을 `0.179.0`으로 정규화 |
 
 관련 회귀 테스트도 패치에 포함합니다. content-filter 재시도에 숨은 guidance가 다시
 들어오지 않는지, MCP strict review가 일반 승인 흐름으로 복귀하는지, auto-review

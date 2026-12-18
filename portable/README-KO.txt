@@ -1,7 +1,7 @@
 WOW-LINUX USB 설치본
 =====================
 
-버전: WOW 0.177.4-wow.7 / Codex CLI 0.177.4
+버전: WOW 0.179.0-wow.8 / Codex CLI 0.179.0
 대상: 64비트 Intel/AMD Linux 또는 Windows WSL
 
 [Windows + WSL에서 설치]
@@ -34,7 +34,7 @@ USB가 마운트된 위치에서 터미널을 열고 실행합니다.
 [설치 위치]
 
 실행 파일: ~/.local/bin/wow
-런타임:    ~/.local/libexec/wow-0.177.4-wow.7-*
+런타임:    ~/.local/libexec/wow-0.179.0-wow.8-*
 프로필:    ~/.codex/wow.config.toml
 프롬프트:  ~/.config/wow/system.md
 

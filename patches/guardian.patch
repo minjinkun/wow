@@ -1,8 +1,8 @@
 diff --git a/codex-rs/Cargo.lock b/codex-rs/Cargo.lock
-index e1fedfc73b..dcf4bdca97 100644
+index 3e21510d6a..56cf1c9db4 100644
 --- a/codex-rs/Cargo.lock
 +++ b/codex-rs/Cargo.lock
-@@ -2173,7 +2173,6 @@ dependencies = [
+@@ -2196,7 +2196,6 @@ dependencies = [
   "codex-git-attribution",
   "codex-git-utils",
   "codex-goal-extension",
@@ -11,10 +11,10 @@ index e1fedfc73b..dcf4bdca97 100644
   "codex-history-notes-extension",
   "codex-home",
 diff --git a/codex-rs/app-server/Cargo.toml b/codex-rs/app-server/Cargo.toml
-index 911dab6f54..c329d3ed04 100644
+index a050343dbd..6f0ac0b2b3 100644
 --- a/codex-rs/app-server/Cargo.toml
 +++ b/codex-rs/app-server/Cargo.toml
-@@ -56,8 +56,6 @@ codex-features = { workspace = true }
+@@ -58,8 +58,6 @@ codex-features = { workspace = true }
  codex-multi-env-copy-file = { workspace = true }
  codex-goal-extension = { workspace = true }
  codex-git-attribution = { workspace = true }
@@ -23,7 +23,7 @@ index 911dab6f54..c329d3ed04 100644
  codex-git-utils = { workspace = true }
  codex-file-watcher = { workspace = true }
  codex-hooks = { workspace = true }
-@@ -137,6 +135,7 @@ libc = { workspace = true }
+@@ -140,6 +138,7 @@ libc = { workspace = true }
  codex-windows-sandbox = { workspace = true }
  
  [dev-dependencies]
@@ -32,7 +32,7 @@ index 911dab6f54..c329d3ed04 100644
  codex-message-board-mcp = { workspace = true }
  zip = { workspace = true }
 diff --git a/codex-rs/app-server/src/extensions.rs b/codex-rs/app-server/src/extensions.rs
-index 518ea71498..6fe2eccab7 100644
+index cd975480ca..05f9331aae 100644
 --- a/codex-rs/app-server/src/extensions.rs
 +++ b/codex-rs/app-server/src/extensions.rs
 @@ -115,15 +115,6 @@ pub(crate) fn thread_extensions(
@@ -52,7 +52,7 @@ index 518ea71498..6fe2eccab7 100644
      codex_mcp_extension::install(&mut builder);
      codex_mcp_extension::install_plugins(&mut builder, environment_manager);
 diff --git a/codex-rs/app-server/src/message_processor.rs b/codex-rs/app-server/src/message_processor.rs
-index 889630205f..b4f71e27ee 100644
+index fb382fc22f..54a94917b0 100644
 --- a/codex-rs/app-server/src/message_processor.rs
 +++ b/codex-rs/app-server/src/message_processor.rs
 @@ -92,7 +92,6 @@ use codex_core::config::Config;
@@ -124,10 +124,10 @@ index c7d8bd93c8..a4220474fc 100644
                  &self.feedback,
                  self.log_db.as_ref(),
 diff --git a/codex-rs/app-server/src/request_processors/turn_processor.rs b/codex-rs/app-server/src/request_processors/turn_processor.rs
-index 8b86652f19..39c884d5bc 100644
+index a565066eed..be4fb991b9 100644
 --- a/codex-rs/app-server/src/request_processors/turn_processor.rs
 +++ b/codex-rs/app-server/src/request_processors/turn_processor.rs
-@@ -4,13 +4,10 @@ use super::*;
+@@ -5,13 +5,10 @@ use chrono::Utc;
  use codex_app_server_protocol::ImageReference as V2ImageReference;
  use codex_app_server_protocol::ThreadEnvironmentAttachParams;
  use codex_app_server_protocol::ThreadEnvironmentAttachResponse;
@@ -141,7 +141,7 @@ index 8b86652f19..39c884d5bc 100644
  use codex_protocol::AgentPath;
  use codex_protocol::error::CodexErrorDetails;
  use codex_protocol::models::AgentMessageInputContent;
-@@ -196,65 +193,12 @@ impl TurnRequestProcessor {
+@@ -200,65 +197,12 @@ impl TurnRequestProcessor {
  
      pub(crate) async fn thread_guardian_review(
          &self,
@@ -213,10 +213,10 @@ index 8b86652f19..39c884d5bc 100644
      }
  
 diff --git a/codex-rs/codex-mcp/src/elicitation.rs b/codex-rs/codex-mcp/src/elicitation.rs
-index 9c4226e3d0..58a3f3ef65 100644
+index 9b210c608b..00eddd40bb 100644
 --- a/codex-rs/codex-mcp/src/elicitation.rs
 +++ b/codex-rs/codex-mcp/src/elicitation.rs
-@@ -518,6 +518,7 @@ impl ElicitationRequestManager {
+@@ -571,6 +571,7 @@ impl ElicitationRequestManager {
                      });
                  };
  
@@ -224,21 +224,23 @@ index 9c4226e3d0..58a3f3ef65 100644
                  match elicitation
                      .meta()
                      .and_then(|meta| meta.get(STRICT_AUTO_REVIEW_KEY))
-@@ -529,22 +530,21 @@ impl ElicitationRequestManager {
+@@ -582,23 +583,22 @@ impl ElicitationRequestManager {
                          ) {
                              return Ok(strict_auto_review_decline());
                          }
 -                        let Some(reviewer) = reviewer.as_ref() else {
 -                            return Ok(strict_auto_review_decline());
 -                        };
--                        let _active_elicitation =
--                            lifecycle.as_ref().map(ElicitationLifecycle::start);
+-                        let _active_elicitation = lifecycle
+-                            .as_ref()
+-                            .map(|lifecycle| lifecycle.start(ElicitationPolicy::BlockToolResults));
 -                        return Ok(
 -                            match reviewer
 +                        if let Some(reviewer) = reviewer.as_ref() {
 +                            strict_auto_review_attempted = true;
-+                            let active_elicitation =
-+                                lifecycle.as_ref().map(ElicitationLifecycle::start);
++                            let active_elicitation = lifecycle.as_ref().map(|lifecycle| {
++                                lifecycle.start(ElicitationPolicy::BlockToolResults)
++                            });
 +                            let review = reviewer
                                  .review(ElicitationReviewRequest {
 -                                    server_key,
@@ -260,7 +262,7 @@ index 9c4226e3d0..58a3f3ef65 100644
                                  Ok(Some(response))
                                      if (response.action == ElicitationAction::Accept
                                          && response.content == Some(serde_json::json!({}))
-@@ -560,11 +560,12 @@ impl ElicitationRequestManager {
+@@ -614,11 +614,12 @@ impl ElicitationRequestManager {
                                              .and_then(Value::as_str)
                                              == Some("auto_review") =>
                                  {
@@ -277,7 +279,7 @@ index 9c4226e3d0..58a3f3ef65 100644
                      }
                      None | Some(Value::Bool(false)) => {}
                      Some(_) => return Ok(strict_auto_review_decline()),
-@@ -615,7 +616,7 @@ impl ElicitationRequestManager {
+@@ -669,7 +670,7 @@ impl ElicitationRequestManager {
                          });
                      }
  
@@ -379,10 +381,10 @@ index b32953a412..e803bfc16a 100644
  
  #[tokio::test]
 diff --git a/codex-rs/config/src/config_requirements.rs b/codex-rs/config/src/config_requirements.rs
-index 5ccfc5e58f..e681636ad7 100644
+index 1809a75829..2d95972b58 100644
 --- a/codex-rs/config/src/config_requirements.rs
 +++ b/codex-rs/config/src/config_requirements.rs
-@@ -289,26 +289,8 @@ impl ConfigRequirements {
+@@ -292,26 +292,8 @@ impl ConfigRequirements {
      }
  
      /// Returns whether a model slug or its supported provider alias requires auto-review.
@@ -412,10 +414,10 @@ index 5ccfc5e58f..e681636ad7 100644
  
      pub fn managed_auth_policy(&self) -> ManagedAuthPolicy {
 diff --git a/codex-rs/config/src/config_requirements_tests.rs b/codex-rs/config/src/config_requirements_tests.rs
-index b5672d4f13..575b64097a 100644
+index 5ba72cc905..e92e20c36e 100644
 --- a/codex-rs/config/src/config_requirements_tests.rs
 +++ b/codex-rs/config/src/config_requirements_tests.rs
-@@ -583,19 +583,18 @@ fn auto_review_required_for_model_matches_exact_provider_aliases() {
+@@ -610,19 +610,18 @@ fn auto_review_required_for_model_matches_exact_provider_aliases() {
          ..Default::default()
      };
  
@@ -447,7 +449,7 @@ index b5672d4f13..575b64097a 100644
          );
      }
 diff --git a/codex-rs/core/src/context/mod.rs b/codex-rs/core/src/context/mod.rs
-index 76e93c8dcd..549924d5cc 100644
+index 8a91b16f88..8b8f803fc8 100644
 --- a/codex-rs/core/src/context/mod.rs
 +++ b/codex-rs/core/src/context/mod.rs
 @@ -7,7 +7,6 @@ mod audio_transcript_provider;
@@ -458,7 +460,7 @@ index 76e93c8dcd..549924d5cc 100644
  mod contextual_user_message;
  mod current_time_reminder;
  mod developer_instructions;
-@@ -74,7 +73,6 @@ pub use codex_guardian_reviewer::GuardianContextMode;
+@@ -71,7 +70,6 @@ pub use codex_guardian_reviewer::GuardianContextMode;
  pub(crate) use codex_prompts::MultiAgentRoleInstructions;
  pub use codex_prompts::PermissionsInstructions;
  pub(crate) use compaction_summary::CompactionSummary;
@@ -467,7 +469,7 @@ index 76e93c8dcd..549924d5cc 100644
  pub(crate) use contextual_user_message::is_guardian_context_message;
  pub(crate) use contextual_user_message::is_user_authorization_message;
 diff --git a/codex-rs/core/src/mcp_tool_call_tests.rs b/codex-rs/core/src/mcp_tool_call_tests.rs
-index 1e6362fabc..fcd078c815 100644
+index 0e8af9c9e9..fb2c6f152c 100644
 --- a/codex-rs/core/src/mcp_tool_call_tests.rs
 +++ b/codex-rs/core/src/mcp_tool_call_tests.rs
 @@ -1524,14 +1524,10 @@ async fn mcp_tool_call_request_meta_includes_turn_metadata_for_custom_server() {
@@ -508,11 +510,11 @@ index 1e6362fabc..fcd078c815 100644
          build_mcp_tool_call_request_meta(
              &step_b,
 diff --git a/codex-rs/core/src/session/turn.rs b/codex-rs/core/src/session/turn.rs
-index 9502dd26e3..1a4d68d6d4 100644
+index 3ed8609bb6..026a545234 100644
 --- a/codex-rs/core/src/session/turn.rs
 +++ b/codex-rs/core/src/session/turn.rs
-@@ -3327,12 +3327,9 @@ async fn try_run_sampling_request(
-     let sampling_timing_guard = turn_context
+@@ -3417,12 +3417,9 @@ async fn try_run_sampling_request(
+     let mut sampling_timing_guard = turn_context
          .turn_timing_state
          .begin_sampling(&step_context.session_telemetry);
 -    let mut response_id_for_assessment = None;
@@ -524,7 +526,7 @@ index 9502dd26e3..1a4d68d6d4 100644
      let prompt = Arc::new(prompt);
      let mut resampling = crate::guardian::ResponseResampling::new(&sess, &prompt);
      let interrupt_at_boundary = SamplingInterrupt::enabled(&turn_context);
-@@ -3580,8 +3577,6 @@ async fn try_run_sampling_request(
+@@ -3670,8 +3667,6 @@ async fn try_run_sampling_request(
          match event {
              ResponseEvent::Created { response_id } => {
                  answer_moderation = None;
@@ -533,7 +535,7 @@ index 9502dd26e3..1a4d68d6d4 100644
                  if let Some(sampled_text) = &sampled_text {
                      sampled_text.set_response_id(response_id.as_deref());
                  }
-@@ -3599,12 +3594,6 @@ async fn try_run_sampling_request(
+@@ -3689,12 +3684,6 @@ async fn try_run_sampling_request(
              }
              ResponseEvent::OutputItemDone(item) => {
                  between_items = true;
@@ -546,7 +548,7 @@ index 9502dd26e3..1a4d68d6d4 100644
                  sess.reserve_assistant_message_order(&turn_context, &item)
                      .await;
                  if analytics_tool_call_ids.len() < MAX_ANALYTICS_TOOL_CALL_IDS_PER_RESPONSE {
-@@ -3661,13 +3650,7 @@ async fn try_run_sampling_request(
+@@ -3751,13 +3740,7 @@ async fn try_run_sampling_request(
                      continue;
                  }
  
@@ -561,7 +563,7 @@ index 9502dd26e3..1a4d68d6d4 100644
                  let mut ctx = HandleOutputCtx {
                      sess: sess.clone(),
                      step_context: Arc::clone(&step_context),
-@@ -3882,14 +3865,7 @@ async fn try_run_sampling_request(
+@@ -3972,14 +3955,7 @@ async fn try_run_sampling_request(
                  sess.emit_turn_moderation_metadata(&turn_context, metadata)
                      .await;
              }
@@ -577,9 +579,9 @@ index 9502dd26e3..1a4d68d6d4 100644
              ResponseEvent::SafetyBuffering(buffering) => {
                  sess.send_event(
                      &turn_context,
-@@ -4005,11 +3981,9 @@ async fn try_run_sampling_request(
-                 }
+@@ -4099,11 +4075,9 @@ async fn try_run_sampling_request(
                  if let Some(prompt) = retry_prompt {
+                     sampling_timing_guard.mark_resampled();
                      response_completed = false;
 -                    response_id_for_assessment = None;
                      if let Some(sampled_text) = &sampled_text {
@@ -631,22 +633,22 @@ index 227f0aa54a..8141c4369e 100644
 +    assert!(!message.contains("Do not resume this agent"));
  }
 diff --git a/codex-rs/core/src/tools/mod.rs b/codex-rs/core/src/tools/mod.rs
-index 6c285e05e0..6b7f94c07d 100644
+index d5517ebfea..988e070a08 100644
 --- a/codex-rs/core/src/tools/mod.rs
 +++ b/codex-rs/core/src/tools/mod.rs
-@@ -12,6 +12,7 @@ pub(crate) mod lifecycle;
- pub(crate) mod metadata_metrics;
+@@ -13,6 +13,7 @@ pub(crate) mod metadata_metrics;
  mod multi_agent_tool;
  mod native_tool_review;
+ pub(crate) use native_tool_review::prepare_native_review_request;
 +#[cfg(test)]
  pub(crate) use native_tool_review::review as review_native_tool_call;
  pub(crate) mod network_approval;
  pub(crate) mod orchestrator;
 diff --git a/codex-rs/core/src/tools/registry.rs b/codex-rs/core/src/tools/registry.rs
-index ab9d982a5e..5f67b2c810 100644
+index 38face3b3b..3892e88d68 100644
 --- a/codex-rs/core/src/tools/registry.rs
 +++ b/codex-rs/core/src/tools/registry.rs
-@@ -942,16 +942,6 @@ impl ToolRegistry {
+@@ -976,16 +976,6 @@ impl ToolRegistry {
              Err(PreToolUseError::Cancelled(err)) => return Err(err),
          }
  
@@ -663,7 +665,7 @@ index ab9d982a5e..5f67b2c810 100644
          {
              let conversation_history = invocation.session.conversation_history_snapshot().await;
              tracing::event!(
-@@ -977,12 +967,6 @@ impl ToolRegistry {
+@@ -1011,12 +1001,6 @@ impl ToolRegistry {
              );
          }
  
@@ -677,10 +679,10 @@ index ab9d982a5e..5f67b2c810 100644
          let mut start_denial = invocation.session.tool_start_denial();
          let mut invocation_guard = None;
 diff --git a/codex-rs/core/src/turn_metadata.rs b/codex-rs/core/src/turn_metadata.rs
-index c1c103a8b6..2f9996fd10 100644
+index 2c28da11b3..354317d77e 100644
 --- a/codex-rs/core/src/turn_metadata.rs
 +++ b/codex-rs/core/src/turn_metadata.rs
-@@ -84,8 +84,8 @@ impl<'a> ExecutionMetadata<'a> {
+@@ -85,8 +85,8 @@ impl<'a> ExecutionMetadata<'a> {
      }
  
      pub(crate) fn apply_to(&self, metadata: &mut CodexResponsesMetadata) {
@@ -691,7 +693,7 @@ index c1c103a8b6..2f9996fd10 100644
          metadata.node_repl_disabled = Some(self.node_repl_disabled);
          metadata
              .extra
-@@ -552,8 +552,8 @@ impl TurnMetadataState {
+@@ -576,8 +576,8 @@ impl TurnMetadataState {
              subagent_kind: self.subagent_kind.clone(),
              thread_source: self.thread_source.clone(),
              turn_trigger: self.turn_trigger.get().cloned(),
@@ -703,7 +705,7 @@ index c1c103a8b6..2f9996fd10 100644
              workspaces,
              workspace_updates,
 diff --git a/codex-rs/core/src/turn_metadata_tests.rs b/codex-rs/core/src/turn_metadata_tests.rs
-index 68fd7b9dd5..65b6413292 100644
+index bd050d9453..28d2d748b1 100644
 --- a/codex-rs/core/src/turn_metadata_tests.rs
 +++ b/codex-rs/core/src/turn_metadata_tests.rs
 @@ -405,7 +405,7 @@ fn turn_metadata_state_includes_sandbox_metadata() {
@@ -800,7 +802,7 @@ index f5355300eb..3d506015f5 100644
      Ok(())
  }
 diff --git a/codex-rs/core/tests/suite/scenarios_mailbox_preemption_tests.rs b/codex-rs/core/tests/suite/scenarios_mailbox_preemption_tests.rs
-index 16d680957c..5b88d0633d 100644
+index a2edb52f6b..9638732765 100644
 --- a/codex-rs/core/tests/suite/scenarios_mailbox_preemption_tests.rs
 +++ b/codex-rs/core/tests/suite/scenarios_mailbox_preemption_tests.rs
 @@ -564,7 +564,7 @@ async fn mailbox_preemption_preserves_mail_on_content_filter_retry() -> anyhow::
@@ -822,19 +824,10 @@ index 16d680957c..5b88d0633d 100644
      server.shutdown().await;
      Ok(())
 diff --git a/codex-rs/exec/src/lib.rs b/codex-rs/exec/src/lib.rs
-index 00d0418a9b..1e9d216856 100644
+index 02702ea3ff..ab80923535 100644
 --- a/codex-rs/exec/src/lib.rs
 +++ b/codex-rs/exec/src/lib.rs
-@@ -285,7 +285,7 @@ fn exec_stderr_env_filter() -> (EnvFilter, Option<mcp_log_filter::McpWorkerFilte
-     }
- }
- 
--pub async fn run_main(cli: Cli, arg0_paths: Arg0DispatchPaths) -> anyhow::Result<()> {
-+pub async fn run_main(mut cli: Cli, arg0_paths: Arg0DispatchPaths) -> anyhow::Result<()> {
-     remote::validate_cloud(&cli)?;
-     if let Some(endpoint) = codex_app_server_client::resolve_remote_endpoint(
-         cli.remote.clone(),
-@@ -293,6 +293,8 @@ pub async fn run_main(cli: Cli, arg0_paths: Arg0DispatchPaths) -> anyhow::Result
+@@ -300,6 +300,8 @@ pub async fn run_main(mut cli: Cli, arg0_paths: Arg0DispatchPaths) -> anyhow::Re
      )? {
          return remote::run(cli, endpoint).await;
      }
@@ -844,10 +837,10 @@ index 00d0418a9b..1e9d216856 100644
          anyhow::bail!(
              "--trust cannot be combined with --ignore-user-config: saved project trust decisions must be checked"
 diff --git a/codex-rs/features/src/lib.rs b/codex-rs/features/src/lib.rs
-index 8fbdaf366c..f365f0a31a 100644
+index a5a84761da..f89ab36c87 100644
 --- a/codex-rs/features/src/lib.rs
 +++ b/codex-rs/features/src/lib.rs
-@@ -725,6 +725,30 @@ impl Features {
+@@ -735,6 +735,30 @@ impl Features {
      }
  
      pub fn enabled(&self, f: Feature) -> bool {
@@ -925,10 +918,10 @@ index befa2d4dc6..fee3086c31 100644
  }
  
 diff --git a/codex-rs/tui/src/app/tests.rs b/codex-rs/tui/src/app/tests.rs
-index 5906694e17..50a73094e5 100644
+index 66d1c1846c..bc2639d096 100644
 --- a/codex-rs/tui/src/app/tests.rs
 +++ b/codex-rs/tui/src/app/tests.rs
-@@ -12644,135 +12644,29 @@ async fn override_turn_context_sends_thread_settings_update() {
+@@ -12713,135 +12713,29 @@ async fn override_turn_context_sends_thread_settings_update() {
  }
  
  #[tokio::test]
@@ -1085,7 +1078,7 @@ index 5906694e17..50a73094e5 100644
  }
  
  #[tokio::test]
-@@ -12915,40 +12809,6 @@ async fn changing_cyber_model_reasoning_preserves_selected_permissions() {
+@@ -12984,40 +12878,6 @@ async fn changing_cyber_model_reasoning_preserves_selected_permissions() {
      .await;
  }
  
@@ -1127,28 +1120,28 @@ index 5906694e17..50a73094e5 100644
  async fn selecting_cyber_model_respects_auto_review_requirements() {
      Box::pin(async {
 diff --git a/codex-rs/tui/src/app/thread_settings.rs b/codex-rs/tui/src/app/thread_settings.rs
-index 22b20a24df..b879b5ab30 100644
+index 56f9afb6f6..4385d3c88f 100644
 --- a/codex-rs/tui/src/app/thread_settings.rs
 +++ b/codex-rs/tui/src/app/thread_settings.rs
-@@ -5,7 +5,6 @@ use crate::app_command::AppCommand;
- use crate::app_event::AppEvent;
+@@ -6,7 +6,6 @@ use crate::app_event::AppEvent;
  use crate::app_event::PermissionProfileSelection;
  use crate::app_server_session::AppServerSession;
+ use crate::backend_id::ThreadKey;
 -use crate::chatwidget::cyber_model_approval_reviewer;
  use crate::session_state::ThreadSessionState;
  use codex_app_server_protocol::ApprovalsReviewer as AppServerApprovalsReviewer;
  use codex_app_server_protocol::AskForApproval as AppServerAskForApproval;
-@@ -15,9 +14,7 @@ use codex_app_server_protocol::ThreadSettingsUpdatedNotification;
+@@ -16,9 +15,6 @@ use codex_app_server_protocol::ThreadSettingsUpdatedNotification;
  use codex_config::types::ApprovalsReviewer;
  use codex_protocol::ThreadId;
  use codex_protocol::config_types::ModeKind;
 -use codex_protocol::models::BUILT_IN_PERMISSION_PROFILE_WORKSPACE;
- use codex_protocol::models::PermissionProfile;
+-use codex_protocol::models::PermissionProfile;
 -use codex_protocol::openai_models::MODEL_SPECIALTY_CYBER;
  
  impl App {
      pub(super) async fn sync_active_thread_model_setting(
-@@ -80,41 +77,12 @@ impl App {
+@@ -81,41 +77,12 @@ impl App {
          model: String,
      ) -> Option<ThreadSettingsUpdateParams> {
          let thread_id = self.active_thread_id()?;
@@ -1193,10 +1186,10 @@ index 22b20a24df..b879b5ab30 100644
  
      pub(super) async fn sync_active_thread_reasoning_setting(
 diff --git a/codex-rs/tui/src/chatwidget.rs b/codex-rs/tui/src/chatwidget.rs
-index f3fb239f59..3bd359886a 100644
+index d3339953db..72aa53d5b6 100644
 --- a/codex-rs/tui/src/chatwidget.rs
 +++ b/codex-rs/tui/src/chatwidget.rs
-@@ -341,7 +341,6 @@ mod permission_popups;
+@@ -342,7 +342,6 @@ mod permission_popups;
  mod permission_shortcuts;
  mod permissions_menu;
  pub(crate) use self::permissions_menu::auto_review_available;
@@ -1205,10 +1198,10 @@ index f3fb239f59..3bd359886a 100644
  mod compaction;
  mod luna_reserve_model;
 diff --git a/codex-rs/tui/src/startup_orchestration.rs b/codex-rs/tui/src/startup_orchestration.rs
-index fa1052c2e6..6e4dfed0e1 100644
+index 88ee90a268..c1b44b038e 100644
 --- a/codex-rs/tui/src/startup_orchestration.rs
 +++ b/codex-rs/tui/src/startup_orchestration.rs
-@@ -51,6 +51,8 @@ pub(super) async fn run_main_inner(
+@@ -52,6 +52,8 @@ pub(super) async fn run_main_inner(
              "--include-non-interactive is not supported with --cloud",
          ));
      }

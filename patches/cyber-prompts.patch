@@ -53,10 +53,10 @@ index a169e408b6..8010f264ce 100644
  
  #[cfg(test)]
 diff --git a/codex-rs/prompts/src/model_instructions_tests.rs b/codex-rs/prompts/src/model_instructions_tests.rs
-index 740146ce1c..2fc3febbce 100644
+index 6ffc73d64f..2d6f726f3c 100644
 --- a/codex-rs/prompts/src/model_instructions_tests.rs
 +++ b/codex-rs/prompts/src/model_instructions_tests.rs
-@@ -69,17 +69,18 @@ fn renders_literal_templates() {
+@@ -107,17 +107,18 @@ fn renders_literal_templates() {
          instructions_template: Some(template.into()),
          ..Default::default()
      }));
@@ -81,7 +81,7 @@ index 740146ce1c..2fc3febbce 100644
      for (messages, template) in [
          (None, None),
          (Some(ModelMessages::default()), None),
-@@ -92,12 +93,12 @@ fn missing_and_empty_templates_render_empty_but_retain_presence() {
+@@ -130,12 +131,12 @@ fn missing_and_empty_templates_render_empty_but_retain_presence() {
          ),
      ] {
          let model = test_model(messages);

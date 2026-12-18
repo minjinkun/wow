@@ -1,7 +1,7 @@
 # wow
 
 `wow`는 OpenAI Codex CLI의 클라이언트 자동 검토 경로를 비활성화하고, 실제 모델·압축·리뷰·협업 프롬프트를 사이버보안 연구에 맞게 조정하는 재현 가능한 패치 빌드입니다.
-현재 기준은 Codex `0.177.4`이며, 공식 `codex` 설치와 서버 측 정책은 건드리지 않습니다.
+현재 기준은 Codex `0.179.0`이며, 공식 `codex` 설치와 서버 측 정책은 건드리지 않습니다.
 
 ## 설계 원칙
 
@@ -99,7 +99,7 @@ registry에도 배포할 수 있습니다.
 
 ```bash
 npm install -g \
-  https://github.com/minjinkun/wow/releases/latest/download/wow-codex-0.177.4-wow.7.tgz
+  https://github.com/minjinkun/wow/releases/latest/download/wow-codex-0.179.0-wow.8.tgz
 wow --version
 ```
 

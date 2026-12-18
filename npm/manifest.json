@@ -1,11 +1,11 @@
 {
-  "wowVersion": "0.177.4-wow.7",
-  "codexVersion": "0.177.4",
-  "upstreamTag": "rust-v0.177.4",
-  "upstreamCommit": "50c90d2e9294930c2a5ee77eb106498f1e2a096e",
-  "patchset": "wow.7",
-  "patchSha256": "98143615a6b5e2650854d87bb69fd0f01aca0859e257cce00c3efee3441ae31e",
-  "releaseTag": "v0.177.4-wow.7",
+  "wowVersion": "0.179.0-wow.8",
+  "codexVersion": "0.179.0",
+  "upstreamTag": "rust-v0.179.0",
+  "upstreamCommit": "def35dcf1e9d26e96d542cbe87d9db15d088cb6b",
+  "patchset": "wow.8",
+  "patchSha256": "b9d019447a8692b2e5aaf05f7177d98004552f6ae816d875e0c4f82063fd3fa2",
+  "releaseTag": "v0.179.0-wow.8",
   "repository": "minjinkun/wow",
   "assets": {
     "aarch64-apple-darwin": {
